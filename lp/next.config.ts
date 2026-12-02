@@ -39,7 +39,6 @@ const nextConfig: NextConfig = {
     return [
       { source: "/links", destination: "/", permanent: false },
       { source: "/links-2", destination: "/", permanent: false },
-      { source: "/consultoria", destination: "/", permanent: false },
       { source: "/black-friday", destination: "/black", permanent: false },
       { source: "/hello-world", destination: "/", permanent: false },
       { source: "/teste", destination: "/", permanent: false },

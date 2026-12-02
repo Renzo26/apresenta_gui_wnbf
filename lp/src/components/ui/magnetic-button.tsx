@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 type Props = {
   href: string;
   children: ReactNode;
-  variant?: "indigo" | "light" | "outline" | "outline-light" | "bronze" | "ouro" | "carvao";
+  variant?: "indigo" | "light" | "outline" | "outline-light" | "bronze" | "ouro" | "carvao" | "compra";
   className?: string;
   external?: boolean;
   icon?: boolean;
@@ -23,6 +23,9 @@ const variants = {
   // Black Friday
   ouro: "bg-ouro text-carvao",
   carvao: "bg-carvao text-ouro hover:text-carvao",
+  // botão de compra da consultoria: branco, brilho azul em volta e um reflexo que passa de tempos em tempos
+  compra:
+    "bg-white text-carvao shadow-[0_0_0_3px_rgba(74,120,255,0.45),0_14px_44px_-10px_rgba(74,120,255,0.9)] after:pointer-events-none after:absolute after:inset-y-0 after:-left-1/3 after:w-1/4 after:-skew-x-12 after:bg-gradient-to-r after:from-transparent after:via-[rgba(74,120,255,0.35)] after:to-transparent motion-safe:after:animate-[brilho_3.2s_ease-in-out_infinite]",
 };
 
 const fills = {
@@ -33,6 +36,7 @@ const fills = {
   "outline-light": "bg-bone",
   ouro: "bg-bone",
   carvao: "bg-ouro",
+  compra: "bg-ouro",
 };
 
 // o preenchimento claro troca a cor do texto no hover
@@ -44,6 +48,7 @@ const hoverText = {
   "outline-light": "",
   ouro: "",
   carvao: "",
+  compra: "",
 };
 
 /** Botão em pílula que "puxa" levemente em direção ao cursor. */

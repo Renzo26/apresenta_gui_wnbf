@@ -29,6 +29,20 @@
   --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* Consultoria (/consultoria e /checkout): o mesmo design da Black, com azul no lugar do amarelo.
+   As classes continuam "ouro" (bg-ouro, text-ouro...), mas dentro de .tema-azul elas ficam azuis.
+   O azul é claro o bastante para o texto preto continuar legível em cima dele (contraste 5,4:1). */
+/* reflexo que atravessa o botão de compra (variant "compra" do MagneticButton) */
+@keyframes brilho {
+  0%, 55% { transform: translateX(0) skewX(-12deg); }
+  100% { transform: translateX(560%) skewX(-12deg); }
+}
+
+.tema-azul {
+  --color-ouro: #4a78ff;
+  --color-ouro-deep: #2a3fd6;
+}
+
 html {
   background: var(--color-night);
   color: var(--color-ink);
