@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent, type InputHTMLAttributes, type ReactNode } from "react";
 import { Logo } from "@/components/sections/header";
 import {
+  GARANTIA,
   INCLUSO,
   bandeira,
   cartaoValido,
@@ -26,7 +27,7 @@ import {
   type StatusPedido,
 } from "@/lib/consultoria";
 import { mascaraTelefone } from "@/lib/lead";
-import { evento, idsMeta, novoEventId, origem } from "@/lib/rastreio";
+import { codigoCampanha, evento, idsMeta, novoEventId, origem } from "@/lib/rastreio";
 import { cn } from "@/lib/utils";
 
 type Forma = "pix" | "cartao";
@@ -76,7 +77,15 @@ export function CheckoutConsultoria({ id }: { id: ProdutoId }) {
   const total = forma === "pix" ? produto.preco : totalCartao(produto, parcelas);
 
   useEffect(() => {
-    evento("InitiateCheckout", { value: produto.preco, currency: "BRL", content_name: `Consultoria ${produto.nome}` });
+    const o = origem();
+    evento("InitiateCheckout", {
+      value: produto.preco,
+      currency: "BRL",
+      content_name: `Consultoria ${produto.nome}`,
+      campanha: codigoCampanha(o),
+      utm_source: o.utm_source,
+      utm_content: o.utm_content,
+    });
   }, [produto]);
   const band = bandeira(c.numero);
   const opcoes = Array.from({ length: produto.maxParcelas }, (_, i) => {
@@ -491,8 +500,15 @@ export function CheckoutConsultoria({ id }: { id: ProdutoId }) {
                       )}
                     </button>
                     <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-[0.7rem] text-carvao/55">
-                      <ShieldCheck className="size-3.5" aria-hidden /> Pagamento processado pelo Asaas. Não guardamos os dados do cartão.
+                      <Lock className="size-3.5" aria-hidden /> Pagamento processado pelo Asaas. Não guardamos os dados do cartão.
                     </p>
+                    <div className="mt-5 flex gap-3 rounded-2xl bg-ouro/10 p-4 text-left">
+                      <ShieldCheck className="mt-0.5 size-5 shrink-0 text-ouro" aria-hidden />
+                      <p className="text-xs leading-relaxed text-carvao/75">
+                        <strong className="block text-sm text-carvao">{GARANTIA.titulo}</strong>
+                        {GARANTIA.texto}
+                      </p>
+                    </div>
                   </div>
                 </aside>
               </motion.form>

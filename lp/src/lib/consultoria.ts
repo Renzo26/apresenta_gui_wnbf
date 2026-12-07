@@ -91,11 +91,30 @@ export const totalCartao = (p: Produto, n: number) => (n <= p.semJuros ? p.preco
 export const porMes = (p: Produto) => p.preco / p.meses / p.pessoas;
 
 export const CTA_CONSULTORIA = whatsappUrl("Olá! Quero saber mais sobre a consultoria.");
+/** Botão secundário para quem ainda tem dúvida antes de escolher o plano. */
+export const CTA_DUVIDA = whatsappUrl("Olá! Tenho uma dúvida antes de escolher o plano da consultoria.");
+
+/** Credenciais do Jayme: hero, faixa e checkout. */
+export const AUTORIDADE = ["1º campeão brasileiro da WNBF", "Autor de A Musculação para Naturais", "+14 mil alunos"];
+
+/** "R$ 2.349 à vista ou 3x de R$ 783 sem juros (equivale a R$ 195,75 por mês)": preço sem margem para expectativa errada. */
+export const precoExplicito = (p: Produto) =>
+  `${reais(p.preco)} à vista ou ${p.semJuros}x de ${reais(parcela(p))} sem juros (equivale a ${reais(porMes(p))} por mês${p.pessoas === 2 ? " por pessoa" : ""})`;
+
+/**
+ * Garantia/reembolso. Hoje: só o direito de arrependimento da lei (art. 49 do CDC, compra fora do estabelecimento).
+ * TODO: validar o texto com o advogado/contador do cliente e trocar se ele definir uma garantia maior.
+ */
+export const GARANTIA = {
+  titulo: "7 dias para desistir",
+  texto:
+    "Comprou e mudou de ideia? Em até 7 dias depois da compra você pode desistir e recebe 100% do valor de volta, sem precisar explicar o motivo. É só chamar a equipe no WhatsApp.",
+};
 
 export const FAQ_CONSULTORIA = [
   {
     p: "Quanto custa a consultoria do Jayme De Lamadrid?",
-    r: `${PRODUTOS.map((p) => `${p.nome}: ${reais(p.preco)}`).join(". ")}. À vista no Pix ou em até ${PARCELAS_SEM_JUROS}x sem juros no cartão.`,
+    r: `${PRODUTOS.map((p) => `${p.nome}: ${precoExplicito(p)}`).join(". ")}. À vista no Pix ou parcelado no cartão.`,
   },
   {
     p: "Posso parcelar?",
@@ -120,6 +139,10 @@ export const FAQ_CONSULTORIA = [
   {
     p: "A dieta é restritiva? Vou precisar de suplementos?",
     r: "Não. O plano é adaptado à sua rotina e ao que você gosta de comer, e suplemento só é indicado quando existe uma necessidade real.",
+  },
+  {
+    p: "E se eu me arrepender da compra?",
+    r: `${GARANTIA.texto} É o direito de arrependimento previsto no Código de Defesa do Consumidor para compras online.`,
   },
   {
     p: "O pagamento é seguro?",

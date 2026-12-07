@@ -67,7 +67,7 @@ export function ConHeader() {
               href="#planos"
               className="hidden rounded-full bg-ouro px-5 py-2 text-sm font-bold text-carvao transition-colors duration-300 hover:bg-bone sm:inline-flex"
             >
-              Garantir minha vaga
+              Escolher meu plano
             </a>
             <button
               type="button"
@@ -112,7 +112,7 @@ export function ConHeader() {
               ))}
             </ul>
             <a href="#planos" onClick={() => toggle(false)} className="rounded-full bg-ouro py-4 text-center font-bold uppercase tracking-wide text-carvao">
-              Garantir minha vaga
+              Escolher meu plano
             </a>
           </motion.div>
         )}

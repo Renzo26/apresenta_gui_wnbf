@@ -4,13 +4,13 @@ import { useGSAP } from "@gsap/react";
 import { motion } from "motion/react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { Award, CreditCard, QrCode } from "lucide-react";
+import { Award, BookOpen, Users } from "lucide-react";
 import Image from "next/image";
 import { useRef } from "react";
 // só a metade de cima do recorte: é o que aparece no arco, e o arquivo fica menor (LCP)
 import busto from "@/assets/jayme-bf-busto.png";
 import { MagneticButton } from "@/components/ui/magnetic-button";
-import { CTA_CONSULTORIA, PARCELAS_SEM_JUROS, PRODUTOS, porMes, reais } from "@/lib/consultoria";
+import { AUTORIDADE, CTA_DUVIDA, PRODUTOS, precoExplicito } from "@/lib/consultoria";
 import { INTRO_DURACAO } from "./intro";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
@@ -22,13 +22,13 @@ const fadeUp = (i: number) => ({
   transition: { delay: INTRO_DURACAO + 0.3 + i * 0.1, duration: 0.9, ease: [0.22, 1, 0.36, 1] as const },
 });
 
-// menor valor por mês entre os planos individuais (o do casal é por pessoa)
-const APARTIR = Math.min(...PRODUTOS.filter((p) => p.pessoas === 1).map(porMes));
+// o "a partir de" é o anual: o preço vem inteiro (total, parcelas e o equivalente por mês), sem expectativa errada
+const ANUAL = PRODUTOS.find((p) => p.id === "anual")!;
 
 const SELOS = [
-  { icon: CreditCard, texto: [`${PARCELAS_SEM_JUROS}x sem juros`, "no cartão"] },
-  { icon: QrCode, texto: ["Pix", "aprovação na hora"] },
-  { icon: Award, texto: ["1º campeão", "WNBF do Brasil"] },
+  { icon: Award, texto: ["1º campeão", "brasileiro WNBF"] },
+  { icon: BookOpen, texto: ["Autor de A Musculação", "para Naturais"] },
+  { icon: Users, texto: ["+14 mil", "alunos"] },
 ];
 
 
@@ -138,14 +138,19 @@ export function ConHero() {
               transition={{ delay: INTRO_DURACAO, duration: 1.1, ease: [0.22, 1, 0.36, 1] }}
               className="mt-3 font-display text-[length:clamp(2.4rem,min(10.5vw,7.5svh),7.2rem)] uppercase leading-[0.88]"
             >
-              Treino e dieta
+              O melhor físico
               <br />
-              <span className="text-ouro">para naturais</span>
-              <span className="mt-1 block font-serif text-[0.5em] normal-case italic leading-none text-bone/90">feitos para você.</span>
+              <span className="text-ouro">que um natural</span>
+              <span className="mt-1 block font-serif text-[0.5em] normal-case italic leading-none text-bone/90">pode ter, sem atalhos.</span>
             </motion.h1>
 
-            <motion.p {...fadeUp(1)} className="mt-3 max-w-xl text-[0.95rem] leading-snug text-bone/80 sm:mt-5 sm:text-lg">
-              Acompanhamento individual com o primeiro brasileiro campeão da WNBF, a partir de {reais(APARTIR)} por mês, em até {PARCELAS_SEM_JUROS}x sem juros.
+            {/* autoridade logo abaixo do título; em tela grande e alta ela aparece nos selos de baixo */}
+            <motion.p {...fadeUp(1)} className="mt-3 max-w-xl text-[0.7rem] font-bold uppercase leading-relaxed tracking-[0.14em] text-ouro sm:mt-4 sm:text-xs lg:tall:hidden">
+              {AUTORIDADE.join(" · ")}
+            </motion.p>
+
+            <motion.p {...fadeUp(1)} className="mt-2 max-w-xl text-[0.9rem] leading-snug text-bone/80 sm:mt-3 sm:text-lg">
+              <span className="hidden sm:inline">Treino e dieta individualizados para naturais. </span>Plano anual: {precoExplicito(ANUAL)}.
             </motion.p>
 
             <motion.div
@@ -155,12 +160,12 @@ export function ConHero() {
               <MagneticButton href="#planos" variant="ouro" icon={false} className="whitespace-nowrap px-8 py-4 text-[0.95rem] sm:px-9 sm:py-5 sm:text-base lg:px-7 xl:px-9">
                 Ver os planos
               </MagneticButton>
-              <MagneticButton href={CTA_CONSULTORIA} external variant="outline-light" className="whitespace-nowrap px-8 py-4 text-[0.95rem] sm:px-9 sm:py-5 sm:text-base lg:px-7 xl:px-9">
-                Entrar em contato
+              <MagneticButton href={CTA_DUVIDA} external variant="outline-light" className="whitespace-nowrap px-8 py-4 text-[0.95rem] sm:px-9 sm:py-5 sm:text-base lg:px-7 xl:px-9">
+                Tirar dúvida no WhatsApp
               </MagneticButton>
             </motion.div>
 
-            <motion.ul {...fadeUp(3)} className="mt-7 hidden items-center divide-x divide-bone/15 lg:tall:flex" aria-label="Formas de pagamento e credenciais">
+            <motion.ul {...fadeUp(3)} className="mt-7 hidden items-center divide-x divide-bone/15 lg:tall:flex" aria-label="Credenciais do Jayme">
               {SELOS.map((s, i) => (
                 <li key={s.texto.join(" ")} className={`flex items-center gap-3 text-left ${i === 0 ? "pr-6" : "px-6"}`}>
                   <s.icon className="size-7 text-ouro" strokeWidth={1.4} />

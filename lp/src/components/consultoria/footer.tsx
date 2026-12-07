@@ -47,8 +47,7 @@ export function ConFooter() {
                 Seu melhor físico <span className="font-serif normal-case italic text-ouro">começa agora.</span>
               </SplitReveal>
               <p className="mt-6 max-w-lg text-bone/65">
-                Treino e dieta individualizados, suporte diário no WhatsApp e reavaliação todo mês. Para manter o acompanhamento de perto, as vagas são
-                limitadas e fecham quando a equipe lota.
+                Treino e dieta individualizados, suporte diário no WhatsApp e reavaliação todo mês, com 7 dias para desistir e receber 100% de volta.
               </p>
             </div>
             <div className="flex flex-col gap-3 lg:col-span-5 lg:items-end">

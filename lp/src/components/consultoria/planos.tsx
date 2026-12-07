@@ -3,7 +3,7 @@
 import { useGSAP } from "@gsap/react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { Check, Users } from "lucide-react";
+import { Check, MessageCircle, ShieldCheck, Users } from "lucide-react";
 import { motion } from "motion/react";
 import Image from "next/image";
 import { useRef } from "react";
@@ -11,7 +11,7 @@ import medalha from "@/assets/jayme-medalha.jpg";
 import { Eyebrow } from "@/components/ui/eyebrow";
 import { MagneticButton } from "@/components/ui/magnetic-button";
 import { SplitReveal } from "@/components/ui/split-reveal";
-import { INCLUSO, PARCELAS_SEM_JUROS, PRODUTOS, linkCheckout, parcela, porMes, reais, valor, type Produto } from "@/lib/consultoria";
+import { CTA_DUVIDA, GARANTIA, INCLUSO, PARCELAS_SEM_JUROS, PRODUTOS, linkCheckout, parcela, porMes, reais, valor, type Produto } from "@/lib/consultoria";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
@@ -69,7 +69,7 @@ export function ConPlanos() {
                 {anual.nome} <span className="font-serif text-[0.6em] normal-case italic text-carvao/50">12 meses</span>
               </h3>
               <Preco produto={anual} className="mt-5" />
-              <Checks itens={[...outrasFormas(anual), `Sai por ${reais(porMes(anual))} por mês`]} className="mt-5" />
+              <Checks itens={outrasFormas(anual)} className="mt-5" />
               <Incluso produto={anual} className="mt-6" />
               <div className="flex-1" />
               <MagneticButton href={linkCheckout(anual)} variant="compra" className="mt-8 w-full sm:w-auto sm:self-start">
@@ -106,7 +106,7 @@ export function ConPlanos() {
             </div>
             <div className="lg:col-span-5">
               <Preco produto={casal} escuro />
-              <Checks itens={[...outrasFormas(casal), `${reais(porMes(casal))} por mês por pessoa`]} escuro className="mt-5" />
+              <Checks itens={outrasFormas(casal)} escuro className="mt-5" />
             </div>
             <div className="lg:col-span-3 lg:justify-self-end">
               <MagneticButton href={linkCheckout(casal)} variant="compra" className="w-full lg:w-auto">
@@ -115,6 +115,8 @@ export function ConPlanos() {
             </div>
           </motion.article>
         </div>
+
+        <GarantiaEDuvida />
       </div>
     </section>
   );
@@ -133,7 +135,7 @@ function CardMenor({ produto: p }: { produto: Produto }) {
       </div>
       <div>
         <Preco produto={p} escuro />
-        <Checks itens={[...outrasFormas(p), `Sai por ${reais(porMes(p))} por mês`]} escuro className="mt-5" />
+        <Checks itens={outrasFormas(p)} escuro className="mt-5" />
       </div>
       <Incluso produto={p} escuro />
       <MagneticButton href={linkCheckout(p)} variant="compra" className="w-full sm:w-auto sm:self-start">
@@ -178,12 +180,51 @@ function Preco({ produto: p, escuro = false, className = "" }: { produto: Produt
           <span className="ml-2 self-end pb-1.5 text-xs font-bold uppercase tracking-[0.14em]">sem juros</span>
         </p>
       </div>
+      {/* total e equivalente mensal sempre juntos das parcelas: o "por mês" nunca aparece sozinho */}
+      <p className={`mt-3 text-[0.95rem] font-semibold ${escuro ? "text-bone" : "text-carvao"}`}>
+        Total {reais(p.preco)}
+        <span className={`font-normal ${escuro ? "text-bone/60" : "text-carvao/70"}`}>
+          {" "}
+          · equivale a {reais(porMes(p))} por mês{p.pessoas === 2 ? " por pessoa" : ""}
+        </span>
+      </p>
     </div>
   );
 }
 
 /** As outras formas de pagar: à vista no Pix e, se o plano tiver, o parcelamento com juros. */
 const outrasFormas = (p: Produto) => [`Ou ${reais(p.preco)} à vista no Pix`, ...(p.maxParcelas > p.semJuros ? [`Ou em até ${p.maxParcelas}x com juros no cartão`] : [])];
+
+/** Garantia (direito de arrependimento) e o atalho para quem ainda tem dúvida, logo abaixo dos planos. */
+function GarantiaEDuvida() {
+  return (
+    <div className="mt-4 grid gap-4 lg:grid-cols-12">
+      <div className="flex gap-4 rounded-[2rem] bg-white p-6 text-carvao ring-1 ring-carvao/10 sm:p-7 lg:col-span-8">
+        <span className="grid size-11 shrink-0 place-items-center rounded-full bg-ouro text-white">
+          <ShieldCheck className="size-5" aria-hidden />
+        </span>
+        <div>
+          <p className="font-display text-2xl uppercase leading-none">{GARANTIA.titulo}</p>
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-carvao/70">{GARANTIA.texto}</p>
+        </div>
+      </div>
+      <a
+        href={CTA_DUVIDA}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="flex items-center gap-4 rounded-[2rem] bg-carvao p-6 text-bone transition-colors hover:bg-grafite sm:p-7 lg:col-span-4"
+      >
+        <span className="grid size-11 shrink-0 place-items-center rounded-full bg-[#25D366] text-carvao">
+          <MessageCircle className="size-5" aria-hidden />
+        </span>
+        <span>
+          <span className="block font-display text-2xl uppercase leading-none">Ainda com dúvida?</span>
+          <span className="mt-1.5 block text-sm text-bone/65">Fale com a equipe no WhatsApp antes de escolher.</span>
+        </span>
+      </a>
+    </div>
+  );
+}
 
 function Checks({ itens, escuro = false, className = "" }: { itens: string[]; escuro?: boolean; className?: string }) {
   return (

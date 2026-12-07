@@ -12,7 +12,7 @@ import { ConStickyCta } from "@/components/consultoria/sticky-cta";
 import { Marquee } from "@/components/sections/marquee";
 import { PARCELAS_SEM_JUROS } from "@/lib/consultoria";
 
-const FAIXA = ["Consultoria DLM", "Treino e dieta individualizados", `${PARCELAS_SEM_JUROS}x sem juros`, "Pix aprovado na hora", "100% natural", "Acompanhamento diário"];
+const FAIXA = ["Consultoria DLM", "1º campeão brasileiro WNBF", "Treino e dieta individualizados", `${PARCELAS_SEM_JUROS}x sem juros`, "100% natural", "+14 mil alunos"];
 
 /**
  * /consultoria: a mesma composição da página da Black (hero, painel claro, seção escura, resultados, painel claro, rodapé),

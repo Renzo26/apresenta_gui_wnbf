@@ -28,7 +28,7 @@ export function ConStickyCta() {
               href="#planos"
               className="flex-1 rounded-full bg-ouro py-3.5 text-center text-sm font-extrabold uppercase tracking-[0.08em] text-carvao active:scale-[0.98]"
             >
-              Garantir minha vaga
+              Escolher meu plano
             </a>
             <a href="#planos" className="rounded-full px-4 py-3.5 text-xs font-bold uppercase tracking-[0.12em] text-bone/80">
               Planos

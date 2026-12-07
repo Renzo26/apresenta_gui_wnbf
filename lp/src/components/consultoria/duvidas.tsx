@@ -1,11 +1,11 @@
 "use client";
 
-import { AnimatePresence, motion } from "motion/react";
+import { motion } from "motion/react";
 import { Plus } from "lucide-react";
 import { useState } from "react";
 import { Eyebrow } from "@/components/ui/eyebrow";
 import { SplitReveal } from "@/components/ui/split-reveal";
-import { CTA_CONSULTORIA, FAQ_CONSULTORIA } from "@/lib/consultoria";
+import { CTA_DUVIDA, FAQ_CONSULTORIA } from "@/lib/consultoria";
 
 
 /** Perguntas frequentes da consultoria (mesmo acordeão da Black). */
@@ -21,8 +21,8 @@ export function ConDuvidas() {
             Antes de <span className="font-serif normal-case italic text-ouro-deep">garantir</span>
           </SplitReveal>
           <p className="mt-6 max-w-xs leading-relaxed text-ink/65">
-            Ficou alguma pergunta?{" "}
-            <a href={CTA_CONSULTORIA} target="_blank" rel="noopener noreferrer" className="font-semibold text-carvao underline decoration-ouro decoration-2 underline-offset-4 hover:decoration-carvao">
+            Toque em cada pergunta para ver a resposta. Ficou alguma dúvida?{" "}
+            <a href={CTA_DUVIDA} target="_blank" rel="noopener noreferrer" className="font-semibold text-carvao underline decoration-ouro decoration-2 underline-offset-4 hover:decoration-carvao">
               Chame a equipe no WhatsApp
             </a>
             .
@@ -38,6 +38,7 @@ export function ConDuvidas() {
                   type="button"
                   onClick={() => setAberta(open ? null : i)}
                   aria-expanded={open}
+                  aria-controls={`faq-${i}`}
                   className="group flex w-full items-center justify-between gap-6 py-6 text-left"
                 >
                   <span className="font-display text-xl uppercase tracking-wide text-carvao sm:text-2xl">{f.p}</span>
@@ -49,19 +50,17 @@ export function ConDuvidas() {
                     <Plus className="size-4" />
                   </motion.span>
                 </button>
-                <AnimatePresence initial={false}>
-                  {open && (
-                    <motion.div
-                      initial={{ height: 0, opacity: 0 }}
-                      animate={{ height: "auto", opacity: 1 }}
-                      exit={{ height: 0, opacity: 0 }}
-                      transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-                      className="overflow-hidden"
-                    >
-                      <p className="max-w-xl pb-6 leading-relaxed text-ink/70">{f.r}</p>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
+                {/* a resposta fica sempre no HTML (Google, Ctrl+F); fechada, só some da tela */}
+                <div
+                  id={`faq-${i}`}
+                  role="region"
+                  aria-hidden={!open}
+                  className={`grid transition-[grid-template-rows,opacity] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"}`}
+                >
+                  <div className="overflow-hidden">
+                    <p className="max-w-xl pb-6 leading-relaxed text-ink/70">{f.r}</p>
+                  </div>
+                </div>
               </li>
             );
           })}

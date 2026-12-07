@@ -118,7 +118,9 @@ export function ConResultados() {
               <p className="max-w-md text-[1.05rem] leading-relaxed text-carvao/80">
                 Veja a transformação de pessoas comuns que tiveram o nosso acompanhamento e mudaram seus corpos.
               </p>
-              <p className="mt-3 text-xs text-carvao/80">Resultados individuais: variam de pessoa para pessoa.</p>
+              <p className="mt-4 inline-flex rounded-full border border-carvao/30 px-3 py-1 text-xs font-bold uppercase tracking-[0.12em] text-carvao">
+                Resultados individuais variam de pessoa para pessoa
+              </p>
             </div>
           </div>
 
@@ -200,6 +202,9 @@ export function ConResultados() {
               </li>
             ))}
           </ul>
+          <p className="mt-8 text-center text-sm text-carvao/80">
+            Resultados individuais variam de pessoa para pessoa, conforme o ponto de partida, a rotina e a constância de cada um.
+          </p>
         </div>
       </section>
     </div>
