@@ -56,6 +56,16 @@ services:
       # Área de membros do curso (/curso-nutricao): chave que assina os cookies de login.
       # Os admins do painel ficam no banco (area_membros.curso_admins), com a senha só como hash.
       CURSO_SEGREDO: ${CURSO_SEGREDO:-}
+      # Checkout da consultoria (/checkout/<plano>) cobrado pelo Asaas — conta própria da DLM.
+      # Sem ASAAS_API_KEY o checkout responde "indisponível" (nada é cobrado).
+      # ASAAS_BASE_URL: https://api-sandbox.asaas.com/v3 (teste) ou https://api.asaas.com/v3 (produção)
+      ASAAS_API_KEY: ${ASAAS_API_KEY:-}
+      ASAAS_BASE_URL: ${ASAAS_BASE_URL:-https://api-sandbox.asaas.com/v3}
+      # o mesmo token cadastrado no webhook do Asaas (URL: <site>/api/webhooks/asaas)
+      ASAAS_WEBHOOK_TOKEN: ${ASAAS_WEBHOOK_TOKEN:-}
+      # opcional: webhook do n8n avisado a cada venda paga (WhatsApp de boas-vindas, aviso à equipe, CRM)
+      PEDIDO_PAGO_WEBHOOK_URL: ${PEDIDO_PAGO_WEBHOOK_URL:-}
+      PEDIDO_PAGO_WEBHOOK_TOKEN: ${PEDIDO_PAGO_WEBHOOK_TOKEN:-}
     # O Easypanel faz o proxy (Traefik) e o HTTPS: não publique portas no host.
     # Aponte o domínio no painel para o serviço "lp", porta 3000.
     expose:

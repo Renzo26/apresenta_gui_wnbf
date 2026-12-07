@@ -80,3 +80,68 @@ export async function enviarLeadMeta(l: LeadMeta) {
     console.error("[meta-capi] falha:", e instanceof Error ? e.message : e);
   }
 }
+
+export type CompraMeta = {
+  /** id do pedido: o navegador manda o Purchase do Pixel com o mesmo id e a Meta conta uma vez só */
+  pedido: string;
+  valor: number;
+  produto: string;
+  nome: string;
+  email: string;
+  telefone: string;
+  ip?: string | null;
+  userAgent?: string | null;
+  fbp?: string | null;
+  fbc?: string | null;
+  url?: string | null;
+  campanha?: string | null;
+};
+
+/**
+ * Purchase da consultoria pelo servidor. Decisivo no Pix: a pessoa paga no app do banco e muitas vezes fecha a página,
+ * então o Pixel do navegador nunca dispara — sem isto a venda não aparece na campanha.
+ * Nunca lança erro: medir a venda não pode atrapalhar a confirmação do pedido.
+ */
+export async function enviarCompraMeta(c: CompraMeta) {
+  const token = tokenLimpo(process.env.META_CAPI_TOKEN);
+  const pixel = process.env.META_PIXEL_ID || process.env.NEXT_PUBLIC_META_PIXEL_ID;
+  if (!token || !pixel) return;
+  try {
+    const [primeiro, ...resto] = limpo(c.nome).replace(/[^\p{L}\s]/gu, "").split(/\s+/);
+    const corpo = {
+      data: [
+        {
+          event_name: "Purchase",
+          event_id: c.pedido,
+          event_time: Math.floor(Date.now() / 1000),
+          action_source: "website",
+          event_source_url: c.url ?? undefined,
+          user_data: {
+            em: [sha(limpo(c.email))],
+            ph: [sha(`55${c.telefone}`)],
+            fn: primeiro ? [sha(primeiro)] : undefined,
+            ln: resto.length ? [sha(resto[resto.length - 1])] : undefined,
+            country: [sha("br")],
+            client_ip_address: c.ip && c.ip !== "local" ? c.ip : undefined,
+            client_user_agent: c.userAgent ?? undefined,
+            fbp: c.fbp ?? undefined,
+            fbc: c.fbc ?? undefined,
+          },
+          custom_data: { currency: "BRL", value: c.valor, content_name: c.produto, content_category: "Consultoria", campanha: c.campanha ?? undefined },
+        },
+      ],
+      test_event_code: process.env.META_TEST_EVENT_CODE || undefined,
+      access_token: token,
+    };
+    const versao = process.env.META_GRAPH_VERSION || "v24.0";
+    const r = await fetch(`https://graph.facebook.com/${versao}/${pixel}/events`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(corpo),
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!r.ok) console.error("[meta-capi] compra", r.status, (await r.text()).slice(0, 300));
+  } catch (e) {
+    console.error("[meta-capi] compra falhou:", e instanceof Error ? e.message : e);
+  }
+}

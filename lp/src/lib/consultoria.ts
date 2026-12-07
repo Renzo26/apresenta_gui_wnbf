@@ -1,6 +1,7 @@
 // Página /consultoria e checkout interno /checkout/[id].
 // Mudou um preço ou uma regra de parcelamento? Mude só aqui: página, checkout e dados estruturados leem deste arquivo.
-// A cobrança (Asaas) ainda não está ligada: veja `pagar()` no fim do arquivo.
+// A cobrança é do Asaas: o navegador chama `pagar()` (fim do arquivo) → /api/checkout, que recalcula o preço aqui
+// (nunca confia no valor do navegador) e cria a cobrança. O webhook /api/webhooks/asaas confirma o pagamento.
 import { INCLUSO_BF } from "@/lib/black-friday";
 import { PERFIL, whatsappUrl } from "@/lib/content";
 
@@ -28,6 +29,11 @@ export type Produto = {
 };
 
 export const PARCELAS_SEM_JUROS = 3;
+/**
+ * Juros ao mês no cartão acima de `semJuros` (tabela Price, como as maquininhas).
+ * TODO: confirmar com o cliente a taxa que ele quer repassar (a taxa do Asaas no parcelado gira em 3–4%).
+ */
+export const JUROS_AO_MES = 0.0299;
 
 export const PRODUTOS: Produto[] = [
   { id: "trimestral", nome: "Trimestral", meses: 3, pessoas: 1, preco: 899, semJuros: 3, maxParcelas: 3 },
@@ -71,6 +77,16 @@ export const reais = (v: number) => brl.format(v).replace(/ /g, " ");
 /** Só o número: "449,67". */
 export const valor = (v: number) => reais(v).replace("R$ ", "");
 export const parcela = (p: Produto) => p.preco / p.semJuros;
+
+const centavos = (v: number) => Math.round(v * 100) / 100;
+/** Valor de cada parcela no cartão em `n` vezes: divisão simples até `semJuros`, tabela Price acima disso. */
+export function valorParcela(p: Produto, n: number) {
+  if (n <= p.semJuros) return centavos(p.preco / n);
+  const i = JUROS_AO_MES;
+  return centavos((p.preco * i) / (1 - (1 + i) ** -n));
+}
+/** Total cobrado no cartão em `n` vezes (é o mesmo cálculo no navegador e no servidor). */
+export const totalCartao = (p: Produto, n: number) => (n <= p.semJuros ? p.preco : centavos(valorParcela(p, n) * n));
 /** por mês e por pessoa */
 export const porMes = (p: Produto) => p.preco / p.meses / p.pessoas;
 
@@ -195,19 +211,46 @@ export type Pedido = {
   parcelas: number;
   comprador: { nome: string; email: string; telefone: string; cpf: string };
   segundaPessoa?: { nome: string; email: string; telefone: string };
+  /** só no cartão: o Asaas pede CEP e número do endereço do titular na análise antifraude */
+  cartao?: { numero: string; titular: string; validade: string; cvv: string; cep: string; numeroEndereco: string };
+  aceite: boolean;
   utms: Record<string, string>;
+  url?: string;
+  fbp?: string;
+  fbc?: string;
 };
 
-export type ResultadoPagamento = { ok: true; modo: "demonstracao" } | { ok: false; erro: string };
+export type StatusPedido = "PENDENTE" | "PAGO" | "RECUSADO" | "EXPIRADO" | "CANCELADO" | "ESTORNADO";
+export type Pix = { qr: string; copiaECola: string; expiraEm?: string };
+export type ResultadoPagamento =
+  | { ok: true; pedido: string; status: StatusPedido; forma: "pix" | "cartao"; total: number; parcelas: number; pix?: Pix }
+  | { ok: false; erro: string; erros?: Record<string, string> };
 
 /**
- * Integração com o Asaas: ainda não ligada.
- * Quando for ligar: POST para uma rota do servidor (/api/checkout) que cria o cliente e a cobrança no Asaas
- * (Pix → devolve QR Code e copia e cola; cartão → tokeniza e cobra) e grava o pedido no banco.
- * Os dados do cartão nunca são guardados por nós: vão direto para o Asaas.
+ * Manda o pedido para /api/checkout. `chave` é a mesma enquanto a pessoa não muda nada no formulário:
+ * dois cliques (ou a rede caindo e ela tentando de novo) não geram duas cobranças.
  */
-export async function pagar(pedido: Pedido): Promise<ResultadoPagamento> {
-  void pedido;
-  await new Promise((r) => setTimeout(r, 900));
-  return { ok: true, modo: "demonstracao" };
+export async function pagar(pedido: Pedido, chave: string): Promise<ResultadoPagamento> {
+  try {
+    const r = await fetch("/api/checkout", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Idempotency-Key": chave },
+      body: JSON.stringify(pedido),
+    });
+    const dados = await r.json().catch(() => null);
+    if (r.ok && dados?.pedido) return { ok: true, ...dados };
+    return { ok: false, erro: dados?.erro ?? "Não foi possível concluir o pagamento. Tente de novo.", erros: dados?.erros };
+  } catch {
+    return { ok: false, erro: "Sem conexão. Confira a internet e tente de novo." };
+  }
+}
+
+/** Situação do pedido (o Pix é pago fora do site: a tela pergunta até o webhook do Asaas confirmar). */
+export async function situacao(pedido: string): Promise<StatusPedido | null> {
+  try {
+    const r = await fetch(`/api/checkout/${pedido}`, { cache: "no-store" });
+    return r.ok ? ((await r.json()).status as StatusPedido) : null;
+  } catch {
+    return null;
+  }
 }

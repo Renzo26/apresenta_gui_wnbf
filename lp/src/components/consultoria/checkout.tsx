@@ -1,9 +1,9 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowLeft, Check, CreditCard, Lock, QrCode, ShieldCheck, Users } from "lucide-react";
+import { ArrowLeft, Check, Clock, Copy, CreditCard, Lock, QrCode, ShieldCheck, Users } from "lucide-react";
 import Link from "next/link";
-import { useMemo, useState, type FormEvent, type InputHTMLAttributes, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent, type InputHTMLAttributes, type ReactNode } from "react";
 import { Logo } from "@/components/sections/header";
 import {
   INCLUSO,
@@ -16,17 +16,23 @@ import {
   pagar,
   produtoPorId,
   reais,
+  situacao,
+  totalCartao,
   validadeOk,
+  valorParcela,
   type ProdutoId,
+  type ResultadoPagamento,
+  type StatusPedido,
 } from "@/lib/consultoria";
 import { mascaraTelefone } from "@/lib/lead";
-import { origem } from "@/lib/rastreio";
+import { evento, idsMeta, novoEventId, origem } from "@/lib/rastreio";
 import { cn } from "@/lib/utils";
 
 type Forma = "pix" | "cartao";
-const VAZIO = { nome: "", email: "", telefone: "", cpf: "", nome2: "", email2: "", telefone2: "", numero: "", titular: "", validade: "", cvv: "" };
+const VAZIO = { nome: "", email: "", telefone: "", cpf: "", nome2: "", email2: "", telefone2: "", numero: "", titular: "", validade: "", cvv: "", cep: "", numeroEndereco: "" };
 type Campos = typeof VAZIO;
-type Erros = Partial<Record<keyof Campos | "aceite", string>>;
+type Erros = Partial<Record<keyof Campos | "aceite" | "parcelas", string>>;
+type Feito = Extract<ResultadoPagamento, { ok: true }>;
 
 const emailOk = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim());
 const nomeOk = (v: string) => v.trim().split(/\s+/).filter(Boolean).length >= 2;
@@ -39,11 +45,13 @@ const MASCARAS: Partial<Record<keyof Campos, (s: string) => string>> = {
   numero: mascaraCartao,
   validade: mascaraValidade,
   cvv: (s) => s.replace(/\D/g, "").slice(0, 4),
+  cep: (s) => s.replace(/\D/g, "").slice(0, 8).replace(/^(\d{5})(\d)/, "$1-$2"),
+  numeroEndereco: (s) => s.slice(0, 20),
 };
 
 /**
  * Checkout interno de um plano (/checkout/<id>), no design da Black em azul: dados, forma de pagamento e resumo.
- * A cobrança (Asaas) entra depois em `pagar()` (src/lib/consultoria.ts). Os dados do cartão não saem do navegador.
+ * `pagar()` manda para /api/checkout, que cobra no Asaas; os dados do cartão vão só para o Asaas, nada fica gravado.
  */
 export function CheckoutConsultoria({ id }: { id: ProdutoId }) {
   const produto = produtoPorId(id)!;
@@ -55,20 +63,25 @@ export function CheckoutConsultoria({ id }: { id: ProdutoId }) {
   const [aceite, setAceite] = useState(false);
   const [erros, setErros] = useState<Erros>({});
   const [enviando, setEnviando] = useState(false);
-  const [feito, setFeito] = useState<Forma | null>(null);
+  const [feito, setFeito] = useState<Feito | null>(null);
+  // mesma chave enquanto nada muda no formulário: clique duplo ou nova tentativa após queda de rede não cobram 2x
+  const chave = useRef("");
 
   const comJuros = forma === "cartao" && parcelas > produto.semJuros;
+  const total = forma === "pix" ? produto.preco : totalCartao(produto, parcelas);
+
+  useEffect(() => {
+    evento("InitiateCheckout", { value: produto.preco, currency: "BRL", content_name: `Consultoria ${produto.nome}` });
+  }, [produto]);
   const band = bandeira(c.numero);
-  const opcoes = useMemo(
-    () =>
-      Array.from({ length: produto.maxParcelas }, (_, i) => {
-        const n = i + 1;
-        return { n, texto: n <= produto.semJuros ? `${n}x de ${reais(produto.preco / n)} sem juros` : `${n}x com juros (valor final na confirmação)` };
-      }),
-    [produto],
-  );
+  const opcoes = Array.from({ length: produto.maxParcelas }, (_, i) => {
+    const n = i + 1;
+    const cada = reais(valorParcela(produto, n));
+    return { n, texto: n <= produto.semJuros ? `${n}x de ${cada} sem juros` : `${n}x de ${cada} (total ${reais(totalCartao(produto, n))})` };
+  });
 
   const mudar = (k: keyof Campos, v: string) => {
+    chave.current = "";
     setC((x) => ({ ...x, [k]: MASCARAS[k]?.(v) ?? v }));
     if (erros[k]) setErros((e) => ({ ...e, [k]: undefined }));
   };
@@ -91,6 +104,8 @@ export function CheckoutConsultoria({ id }: { id: ProdutoId }) {
       if (!validadeOk(c.validade)) e.validade = "Validade inválida.";
       const tam = band === "amex" ? 4 : 3;
       if (c.cvv.length !== tam) e.cvv = `${tam} dígitos.`;
+      if (c.cep.replace(/\D/g, "").length !== 8) e.cep = "CEP inválido.";
+      if (!c.numeroEndereco.trim()) e.numeroEndereco = "Número da casa ou prédio.";
     }
     if (!aceite) e.aceite = "É preciso aceitar os termos.";
     return e;
@@ -107,19 +122,34 @@ export function CheckoutConsultoria({ id }: { id: ProdutoId }) {
       return;
     }
     setEnviando(true);
-    const r = await pagar({
-      produto: produto.id,
-      forma,
-      parcelas: forma === "pix" ? 1 : parcelas,
-      comprador: { nome: c.nome.trim(), email: c.email.trim(), telefone: c.telefone, cpf: c.cpf },
-      segundaPessoa: casal ? { nome: c.nome2.trim(), email: c.email2.trim(), telefone: c.telefone2 } : undefined,
-      utms: origem(),
-    });
+    chave.current ||= novoEventId();
+    const r = await pagar(
+      {
+        produto: produto.id,
+        forma,
+        parcelas: forma === "pix" ? 1 : parcelas,
+        comprador: { nome: c.nome.trim(), email: c.email.trim(), telefone: c.telefone, cpf: c.cpf },
+        segundaPessoa: casal ? { nome: c.nome2.trim(), email: c.email2.trim(), telefone: c.telefone2 } : undefined,
+        cartao: forma === "cartao" ? { numero: c.numero, titular: c.titular.trim(), validade: c.validade, cvv: c.cvv, cep: c.cep, numeroEndereco: c.numeroEndereco.trim() } : undefined,
+        aceite,
+        utms: origem(),
+        url: window.location.href,
+        ...idsMeta(),
+      },
+      chave.current,
+    );
     setEnviando(false);
     if (r.ok) {
-      setFeito(forma);
+      setC((x) => ({ ...x, numero: "", validade: "", cvv: "" })); // o cartão não fica na tela
+      setFeito(r);
       window.scrollTo({ top: 0, behavior: "smooth" });
-    } else setErros({ aceite: r.erro });
+    } else {
+      chave.current = ""; // recusado: a próxima tentativa é um pedido novo
+      const doServidor = (r.erros ?? {}) as Erros;
+      setErros({ ...doServidor, aceite: Object.keys(doServidor).length ? doServidor.aceite : r.erro });
+      const primeiro = Object.keys(doServidor)[0];
+      if (primeiro) document.getElementById(`ck-${primeiro}`)?.focus();
+    }
   };
 
   const campo = (k: keyof Campos, rotulo: string, extra: InputHTMLAttributes<HTMLInputElement> = {}, largura = "") => (
@@ -171,7 +201,7 @@ export function CheckoutConsultoria({ id }: { id: ProdutoId }) {
           <AnimatePresence mode="wait">
             {feito ? (
               <motion.div key="feito" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="mt-10">
-                <Confirmacao forma={feito} plano={produto.nome} total={produto.preco} aoVoltar={() => setFeito(null)} />
+                <Confirmacao feito={feito} plano={produto.nome} aoVoltar={() => setFeito(null)} />
               </motion.div>
             ) : (
               <motion.form key="form" onSubmit={enviar} noValidate initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mt-10 grid gap-6 lg:grid-cols-12 lg:items-start">
@@ -209,7 +239,10 @@ export function CheckoutConsultoria({ id }: { id: ProdutoId }) {
                           type="button"
                           role="radio"
                           aria-checked={forma === fid}
-                          onClick={() => setForma(fid)}
+                          onClick={() => {
+                            chave.current = "";
+                            setForma(fid);
+                          }}
                           className={cn(
                             "flex items-center gap-3 rounded-2xl border p-4 text-left transition-colors",
                             forma === fid ? "border-ouro bg-ouro/15" : "border-bone/15 bg-bone/[0.03] hover:border-bone/35",
@@ -242,6 +275,8 @@ export function CheckoutConsultoria({ id }: { id: ProdutoId }) {
                           {campo("titular", "Nome no cartão", { autoComplete: "cc-name", placeholder: "Como está impresso" }, "sm:col-span-2")}
                           {campo("validade", "Validade", { inputMode: "numeric", autoComplete: "cc-exp", placeholder: "MM/AA" })}
                           {campo("cvv", "CVV", { inputMode: "numeric", autoComplete: "cc-csc", placeholder: band === "amex" ? "4 dígitos" : "3 dígitos" })}
+                          {campo("cep", "CEP do titular", { inputMode: "numeric", autoComplete: "postal-code", placeholder: "00000-000" })}
+                          {campo("numeroEndereco", "Número do endereço", { autoComplete: "address-line2", placeholder: "Ex.: 120" })}
                           <div className="sm:col-span-2">
                             <label htmlFor="ck-parcelas" className="text-xs font-semibold uppercase tracking-[0.14em] text-bone/70">
                               Parcelas
@@ -249,7 +284,10 @@ export function CheckoutConsultoria({ id }: { id: ProdutoId }) {
                             <select
                               id="ck-parcelas"
                               value={parcelas}
-                              onChange={(e) => setParcelas(Number(e.target.value))}
+                              onChange={(e) => {
+                                chave.current = "";
+                                setParcelas(Number(e.target.value));
+                              }}
                               className="mt-1.5 w-full appearance-none rounded-xl border border-bone/15 bg-bone/[0.04] px-4 py-3.5 text-base text-bone outline-none focus:border-ouro"
                             >
                               {opcoes.map((o) => (
@@ -302,13 +340,13 @@ export function CheckoutConsultoria({ id }: { id: ProdutoId }) {
                       <div className="flex items-end justify-between pt-1">
                         <dt className="font-bold">Total</dt>
                         <dd className="text-right">
-                          <span className="block font-display text-5xl leading-none">{reais(produto.preco)}</span>
-                          {forma === "cartao" && !comJuros && parcelas > 1 && (
+                          <span className="block font-display text-5xl leading-none">{reais(total)}</span>
+                          {forma === "cartao" && parcelas > 1 && (
                             <span className="text-xs font-semibold text-carvao/70">
-                              {parcelas}x de {reais(produto.preco / parcelas)}
+                              {parcelas}x de {reais(valorParcela(produto, parcelas))}
+                              {comJuros ? " com juros" : " sem juros"}
                             </span>
                           )}
-                          {comJuros && <span className="text-xs font-semibold text-carvao/70">+ juros do parcelamento</span>}
                         </dd>
                       </div>
                     </dl>
@@ -338,7 +376,7 @@ export function CheckoutConsultoria({ id }: { id: ProdutoId }) {
                       className="mt-5 flex w-full items-center justify-center gap-2 rounded-full bg-carvao py-4 text-sm font-extrabold uppercase tracking-[0.08em] text-ouro transition-colors hover:bg-grafite disabled:opacity-70"
                     >
                       <Lock className="size-4" aria-hidden />
-                      {enviando ? "Processando…" : forma === "pix" ? `Gerar Pix de ${reais(produto.preco)}` : `Pagar ${reais(produto.preco)}`}
+                      {enviando ? "Processando…" : forma === "pix" ? `Gerar Pix de ${reais(total)}` : `Pagar ${reais(total)}`}
                     </button>
                     <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-[0.7rem] text-carvao/65">
                       <ShieldCheck className="size-3.5" aria-hidden /> Pagamento processado pelo Asaas. Não guardamos os dados do cartão.
@@ -368,42 +406,94 @@ function Bloco({ numero, titulo, icone, children }: { numero: string; titulo: st
   );
 }
 
-/** Depois de confirmar. Por enquanto é demonstração: a cobrança entra com o Asaas. */
-function Confirmacao({ forma, plano, total, aoVoltar }: { forma: Forma; plano: string; total: number; aoVoltar: () => void }) {
+/**
+ * Depois de pagar. Pix: mostra o QR e o copia e cola e pergunta ao servidor a cada 4 s até o pagamento cair.
+ * Cartão: aprovado na hora ou em análise (o Asaas confirma depois). Pago → Purchase no Pixel com o id do pedido
+ * (o servidor manda o mesmo pela API de Conversões e a Meta conta uma vez só).
+ */
+function Confirmacao({ feito, plano, aoVoltar }: { feito: Feito; plano: string; aoVoltar: () => void }) {
+  const [status, setStatus] = useState<StatusPedido>(feito.status);
+  const [copiado, setCopiado] = useState(false);
+  const contou = useRef(false);
+
+  useEffect(() => {
+    if (status !== "PENDENTE") return;
+    const t = setInterval(async () => {
+      const s = await situacao(feito.pedido);
+      if (s && s !== "PENDENTE") setStatus(s);
+    }, 4000);
+    return () => clearInterval(t);
+  }, [status, feito.pedido]);
+
+  useEffect(() => {
+    if (status !== "PAGO" || contou.current) return;
+    contou.current = true;
+    evento("Purchase", { value: feito.total, currency: "BRL", content_name: `Consultoria ${plano}` }, feito.pedido);
+  }, [status, feito, plano]);
+
+  const copiar = async () => {
+    if (!feito.pix?.copiaECola) return;
+    await navigator.clipboard?.writeText(feito.pix.copiaECola).catch(() => {});
+    setCopiado(true);
+    setTimeout(() => setCopiado(false), 2500);
+  };
+
+  const pago = status === "PAGO";
+  const falhou = status === "EXPIRADO" || status === "RECUSADO" || status === "CANCELADO";
+  const pixAberto = feito.forma === "pix" && status === "PENDENTE";
+  const titulo = pago ? "Pagamento aprovado" : falhou ? (status === "EXPIRADO" ? "Pix expirou" : "Pagamento não aprovado") : pixAberto ? "Pague com Pix" : "Pagamento em análise";
+
   return (
     <div className="grid gap-8 rounded-[2rem] bg-carvao p-6 ring-1 ring-bone/10 sm:p-10 lg:grid-cols-12 lg:items-center">
-      <div className="lg:col-span-7">
-        <span className="grid size-12 place-items-center rounded-full bg-ouro text-carvao">
-          <Check className="size-6" strokeWidth={3} aria-hidden />
+      <div className={pixAberto ? "lg:col-span-7" : "lg:col-span-12"}>
+        <span className={cn("grid size-12 place-items-center rounded-full", pago ? "bg-ouro text-carvao" : "bg-bone/10 text-ouro")}>
+          {pago ? <Check className="size-6" strokeWidth={3} aria-hidden /> : <Clock className="size-6" aria-hidden />}
         </span>
-        <h2 className="mt-5 font-display text-[clamp(2.4rem,5vw,3.6rem)] uppercase leading-none">
-          {forma === "pix" ? "Pix gerado" : "Pedido recebido"} <span className="font-serif normal-case italic text-ouro">· {plano}</span>
+        <h2 className="mt-5 font-display text-[clamp(2.4rem,5vw,3.6rem)] uppercase leading-none" aria-live="polite">
+          {titulo} <span className="font-serif normal-case italic text-ouro">· {plano}</span>
         </h2>
         <p className="mt-4 max-w-lg leading-relaxed text-bone/70">
-          {forma === "pix"
-            ? `Pague ${reais(total)} pelo QR Code ou pelo código copia e cola. Assim que cair, você recebe a confirmação no e-mail e a equipe te chama no WhatsApp para a avaliação.`
-            : "Assim que o pagamento for aprovado, você recebe a confirmação no e-mail e a equipe te chama no WhatsApp para a avaliação."}
+          {pago
+            ? "Sua vaga está garantida. Em instantes a equipe te chama no WhatsApp para enviar a avaliação e começar o acompanhamento."
+            : falhou
+              ? "Nenhum valor foi cobrado. Volte ao checkout para gerar um novo pagamento ou tente outro cartão."
+              : pixAberto
+                ? `Abra o app do seu banco e pague ${reais(feito.total)} pelo QR Code ou pelo código copia e cola. Esta tela confirma sozinha assim que o pagamento cair.`
+                : "O Asaas está analisando o pagamento, o que costuma levar poucos minutos. Esta tela atualiza sozinha e a equipe te chama no WhatsApp assim que for aprovado."}
         </p>
-        <p className="mt-6 inline-block rounded-full border border-ouro/50 px-3 py-1 text-[0.66rem] font-bold uppercase tracking-[0.14em] text-ouro">
-          Demonstração: a cobrança via Asaas ainda não está ligada
-        </p>
-        <div>
-          <button type="button" onClick={aoVoltar} className="mt-6 text-sm font-semibold text-bone/60 underline-offset-4 hover:text-bone hover:underline">
-            Voltar ao checkout
-          </button>
-        </div>
-      </div>
-      {forma === "pix" && (
-        <div className="lg:col-span-5">
-          <div className="mx-auto grid aspect-square w-full max-w-[16rem] place-items-center rounded-2xl bg-bone p-6 text-center text-carvao/40">
-            <span>
-              <QrCode className="mx-auto size-16" aria-hidden />
-              <span className="mt-3 block text-xs font-semibold uppercase tracking-[0.14em]">QR Code do Asaas</span>
-            </span>
+        {!pago && !falhou && (
+          <p className="mt-6 inline-flex items-center gap-2 rounded-full border border-ouro/50 px-3 py-1 text-[0.66rem] font-bold uppercase tracking-[0.14em] text-ouro">
+            <span className="size-1.5 animate-pulse rounded-full bg-ouro" /> Aguardando confirmação
+          </p>
+        )}
+        {falhou && (
+          <div>
+            <button type="button" onClick={aoVoltar} className="mt-6 rounded-full bg-ouro px-6 py-3 text-xs font-extrabold uppercase tracking-[0.12em] text-carvao">
+              Voltar ao checkout
+            </button>
           </div>
-          <button type="button" disabled className="mx-auto mt-4 block w-full max-w-[16rem] rounded-full border border-bone/20 py-3 text-xs font-bold uppercase tracking-[0.12em] text-bone/40">
-            Copiar código Pix
-          </button>
+        )}
+      </div>
+      {pixAberto && (
+        <div className="lg:col-span-5">
+          <div className="mx-auto grid aspect-square w-full max-w-[16rem] place-items-center overflow-hidden rounded-2xl bg-white p-3">
+            {feito.pix?.qr ? (
+              // eslint-disable-next-line @next/next/no-img-element -- imagem base64 gerada pelo Asaas
+              <img src={feito.pix.qr} alt="QR Code do Pix" className="size-full" />
+            ) : (
+              <QrCode className="size-16 text-carvao/30" aria-hidden />
+            )}
+          </div>
+          {feito.pix?.copiaECola && (
+            <button
+              type="button"
+              onClick={copiar}
+              className="mx-auto mt-4 flex w-full max-w-[16rem] items-center justify-center gap-2 rounded-full bg-ouro py-3 text-xs font-extrabold uppercase tracking-[0.12em] text-carvao"
+            >
+              {copiado ? <Check className="size-4" aria-hidden /> : <Copy className="size-4" aria-hidden />}
+              {copiado ? "Código copiado" : "Copiar código Pix"}
+            </button>
+          )}
         </div>
       )}
     </div>
