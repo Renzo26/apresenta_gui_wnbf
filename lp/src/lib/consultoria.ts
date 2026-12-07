@@ -205,7 +205,40 @@ export function validadeOk(v: string, hoje = new Date()) {
 
 // ---------- pagamento ----------
 
+/** Etapa 1 do checkout: dados da pessoa, gravados ao clicar em "Continuar" (sem CPF). */
+export type DadosCheckout = {
+  /** id recebido no primeiro envio: voltar e corrigir atualiza o mesmo registro */
+  checkout?: string;
+  produto: ProdutoId;
+  comprador: { nome: string; email: string; telefone: string };
+  segundaPessoa?: { nome: string; email: string; telefone: string };
+  utms: Record<string, string>;
+  url?: string;
+  fbp?: string;
+  fbc?: string;
+};
+
+export type ResultadoDados = { ok: true; checkout: string } | { ok: false; erro: string; erros?: Record<string, string> };
+
+/** Grava os dados da etapa 1 em /api/checkout/dados e devolve o id do checkout. */
+export async function salvarDados(dados: DadosCheckout): Promise<ResultadoDados> {
+  try {
+    const r = await fetch("/api/checkout/dados", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(dados),
+    });
+    const d = await r.json().catch(() => null);
+    if (r.ok && d?.checkout) return { ok: true, checkout: d.checkout };
+    return { ok: false, erro: d?.erro ?? "Não foi possível salvar seus dados. Tente de novo.", erros: d?.erros };
+  } catch {
+    return { ok: false, erro: "Sem conexão. Confira a internet e tente de novo." };
+  }
+}
+
 export type Pedido = {
+  /** id do checkout da etapa 1 */
+  checkout?: string;
   produto: ProdutoId;
   forma: "pix" | "cartao";
   parcelas: number;

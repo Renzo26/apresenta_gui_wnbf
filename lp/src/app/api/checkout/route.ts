@@ -15,6 +15,7 @@ const LIMITE_BYTES = 10_000;
 const MAX_POR_IP = 8;
 const JANELA_MS = 10 * 60 * 1000;
 const UTMS = ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"] as const;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const tentativas = new Map<string, number[]>();
 function passouDoLimite(ip: string) {
@@ -106,6 +107,13 @@ export async function POST(req: Request) {
   const telefone = digitos(comp.telefone);
   const cpf = digitos(comp.cpf);
 
+  // checkout da etapa 1 (só se existir: um id inventado não quebra o pedido)
+  let checkoutId: string | null = null;
+  if (typeof c.checkout === "string" && UUID.test(c.checkout)) {
+    const [ck] = await sql<{ id: string }[]>`select id from ${sql(SCHEMA)}.checkouts where id = ${c.checkout}`.catch(() => []);
+    checkoutId = ck?.id ?? null;
+  }
+
   const linha = {
     chave,
     produto: produto.id,
@@ -131,6 +139,7 @@ export async function POST(req: Request) {
     ip,
     user_agent: texto(req.headers.get("user-agent"), 500),
     aceite_em: new Date(),
+    checkout: checkoutId,
   };
 
   // ---- grava o pedido (com a chave: um segundo envio igual cai no pedido que já existe) ----

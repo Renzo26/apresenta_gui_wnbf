@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowLeft, Check, Clock, Copy, CreditCard, Lock, QrCode, ShieldCheck, Users } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Clock, Copy, CreditCard, Lock, Pencil, QrCode, ShieldCheck, Users } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent, type InputHTMLAttributes, type ReactNode } from "react";
 import { Logo } from "@/components/sections/header";
@@ -16,6 +16,7 @@ import {
   pagar,
   produtoPorId,
   reais,
+  salvarDados,
   situacao,
   totalCartao,
   validadeOk,
@@ -50,14 +51,18 @@ const MASCARAS: Partial<Record<keyof Campos, (s: string) => string>> = {
 };
 
 /**
- * Checkout interno de um plano (/checkout/<id>), no design da Black em azul: dados, forma de pagamento e resumo.
- * `pagar()` manda para /api/checkout, que cobra no Asaas; os dados do cartão vão só para o Asaas, nada fica gravado.
+ * Checkout interno de um plano (/checkout/<id>), no design da Black em azul, em 2 etapas:
+ * 1) dados da pessoa: "Continuar" grava em /api/checkout/dados (fica o contato de quem não paga);
+ * 2) forma de pagamento: `pagar()` manda para /api/checkout, que cobra no Asaas.
+ * O CPF e o cartão vão só para o Asaas, nada disso fica gravado.
  */
 export function CheckoutConsultoria({ id }: { id: ProdutoId }) {
   const produto = produtoPorId(id)!;
   const casal = produto.pessoas === 2;
 
   const [c, setC] = useState<Campos>(VAZIO);
+  const [etapa, setEtapa] = useState<1 | 2>(1);
+  const [checkout, setCheckout] = useState<string>();
   const [forma, setForma] = useState<Forma>("pix");
   const [parcelas, setParcelas] = useState(produto.semJuros);
   const [aceite, setAceite] = useState(false);
@@ -86,7 +91,7 @@ export function CheckoutConsultoria({ id }: { id: ProdutoId }) {
     if (erros[k]) setErros((e) => ({ ...e, [k]: undefined }));
   };
 
-  const validar = (): Erros => {
+  const validarDados = (): Erros => {
     const e: Erros = {};
     if (!nomeOk(c.nome)) e.nome = "Digite nome e sobrenome.";
     if (!emailOk(c.email)) e.email = "Digite um e-mail válido.";
@@ -98,6 +103,11 @@ export function CheckoutConsultoria({ id }: { id: ProdutoId }) {
       else if (c.email2.trim().toLowerCase() === c.email.trim().toLowerCase()) e.email2 = "Use um e-mail diferente do seu.";
       if (!telOk(c.telefone2)) e.telefone2 = "Digite o WhatsApp com DDD.";
     }
+    return e;
+  };
+
+  const validarPagamento = (): Erros => {
+    const e: Erros = {};
     if (forma === "cartao") {
       if (!cartaoValido(c.numero)) e.numero = "Confira o número do cartão.";
       if (!nomeOk(c.titular)) e.titular = "Como está impresso no cartão.";
@@ -111,20 +121,66 @@ export function CheckoutConsultoria({ id }: { id: ProdutoId }) {
     return e;
   };
 
+  const focar = (e: Erros) => {
+    const primeiro = Object.keys(e)[0];
+    if (primeiro) document.getElementById(`ck-${primeiro}`)?.focus();
+    return Boolean(primeiro);
+  };
+
+  const topo = () => document.getElementById("ck-etapas")?.scrollIntoView({ behavior: "smooth", block: "start" });
+
+  // etapa 1: grava os dados e vai para o pagamento
+  const continuar = async () => {
+    const e = validarDados();
+    setErros(e);
+    if (focar(e)) return;
+    setEnviando(true);
+    const r = await salvarDados({
+      checkout,
+      produto: produto.id,
+      comprador: { nome: c.nome.trim(), email: c.email.trim(), telefone: c.telefone },
+      segundaPessoa: casal ? { nome: c.nome2.trim(), email: c.email2.trim(), telefone: c.telefone2 } : undefined,
+      utms: origem(),
+      url: window.location.href,
+      ...idsMeta(),
+    });
+    setEnviando(false);
+    if (!r.ok) {
+      const doServidor = (r.erros ?? {}) as Erros;
+      setErros({ ...doServidor, nome: Object.keys(doServidor).length ? doServidor.nome : r.erro });
+      focar(Object.keys(doServidor).length ? doServidor : { nome: r.erro });
+      return;
+    }
+    setCheckout(r.checkout);
+    evento("AddPaymentInfo", { value: produto.preco, currency: "BRL", content_name: `Consultoria ${produto.nome}` });
+    setEtapa(2);
+    topo();
+  };
+
+  const voltarDados = () => {
+    setErros({});
+    setEtapa(1);
+    topo();
+  };
+
   const enviar = async (ev: FormEvent) => {
     ev.preventDefault();
     if (enviando) return;
-    const e = validar();
-    setErros(e);
-    const primeiro = Object.keys(e)[0];
-    if (primeiro) {
-      document.getElementById(`ck-${primeiro}`)?.focus();
+    if (etapa === 1) return continuar();
+    const d = validarDados();
+    if (Object.keys(d).length) {
+      setEtapa(1);
+      setErros(d);
       return;
     }
+    const e = validarPagamento();
+    setErros(e);
+    if (focar(e)) return;
     setEnviando(true);
     chave.current ||= novoEventId();
     const r = await pagar(
       {
+        checkout,
         produto: produto.id,
         forma,
         parcelas: forma === "pix" ? 1 : parcelas,
@@ -146,9 +202,10 @@ export function CheckoutConsultoria({ id }: { id: ProdutoId }) {
     } else {
       chave.current = ""; // recusado: a próxima tentativa é um pedido novo
       const doServidor = (r.erros ?? {}) as Erros;
+      const deDados = (["nome", "email", "telefone", "cpf", "nome2", "email2", "telefone2"] as const).some((k) => doServidor[k]);
+      if (deDados) setEtapa(1);
       setErros({ ...doServidor, aceite: Object.keys(doServidor).length ? doServidor.aceite : r.erro });
-      const primeiro = Object.keys(doServidor)[0];
-      if (primeiro) document.getElementById(`ck-${primeiro}`)?.focus();
+      setTimeout(() => focar(doServidor), 0);
     }
   };
 
@@ -204,121 +261,143 @@ export function CheckoutConsultoria({ id }: { id: ProdutoId }) {
                 <Confirmacao feito={feito} plano={produto.nome} aoVoltar={() => setFeito(null)} />
               </motion.div>
             ) : (
-              <motion.form key="form" onSubmit={enviar} noValidate initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mt-10 grid gap-6 lg:grid-cols-12 lg:items-start">
-                <div className="space-y-6 lg:col-span-7">
-                  <Bloco numero="1" titulo={casal ? "Seus dados (pessoa 1)" : "Seus dados"}>
-                    <div className="grid gap-4 sm:grid-cols-2">
-                      {campo("nome", "Nome completo", { autoComplete: "name", placeholder: "Seu nome e sobrenome" }, "sm:col-span-2")}
-                      {campo("email", "E-mail", { type: "email", inputMode: "email", autoComplete: "email", placeholder: "voce@email.com" })}
-                      {campo("telefone", "WhatsApp", { type: "tel", inputMode: "tel", autoComplete: "tel-national", placeholder: "(11) 99999-9999" })}
-                      {campo("cpf", "CPF", { inputMode: "numeric", placeholder: "000.000.000-00" })}
-                    </div>
-                  </Bloco>
+              <motion.form key="form" onSubmit={enviar} noValidate initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mt-8 grid gap-6 lg:grid-cols-12 lg:items-start">
+                <div className="min-w-0 space-y-6 lg:col-span-7">
+                  <Etapas atual={etapa} aoVoltar={voltarDados} />
 
-                  {casal && (
-                    <Bloco numero="2" titulo="Dados da pessoa 2" icone={<Users className="size-4 text-ouro" aria-hidden />}>
-                      <p className="-mt-2 mb-4 text-sm text-bone/55">Cada um recebe a própria avaliação, treino e dieta. O pagamento é feito por você.</p>
-                      <div className="grid gap-4 sm:grid-cols-2">
-                        {campo("nome2", "Nome completo", { autoComplete: "off", placeholder: "Nome e sobrenome" }, "sm:col-span-2")}
-                        {campo("email2", "E-mail", { type: "email", inputMode: "email", autoComplete: "off", placeholder: "email@exemplo.com" })}
-                        {campo("telefone2", "WhatsApp", { type: "tel", inputMode: "tel", autoComplete: "off", placeholder: "(11) 99999-9999" })}
-                      </div>
-                    </Bloco>
-                  )}
+                  {etapa === 1 ? (
+                    <>
+                      <Bloco numero="1" titulo={casal ? "Seus dados (pessoa 1)" : "Seus dados"}>
+                        <div className="grid gap-4 sm:grid-cols-2">
+                          {campo("nome", "Nome completo", { autoComplete: "name", placeholder: "Seu nome e sobrenome" }, "sm:col-span-2")}
+                          {campo("email", "E-mail", { type: "email", inputMode: "email", autoComplete: "email", placeholder: "voce@email.com" })}
+                          {campo("telefone", "WhatsApp", { type: "tel", inputMode: "tel", autoComplete: "tel-national", placeholder: "(11) 99999-9999" })}
+                          {campo("cpf", "CPF", { inputMode: "numeric", placeholder: "000.000.000-00" })}
+                        </div>
+                      </Bloco>
 
-                  <Bloco numero={casal ? "3" : "2"} titulo="Pagamento">
-                    <div role="radiogroup" aria-label="Forma de pagamento" className="grid grid-cols-2 gap-3">
-                      {(
-                        [
-                          ["pix", "Pix", "Aprovação na hora", QrCode],
-                          ["cartao", "Cartão", `Até ${produto.semJuros}x sem juros`, CreditCard],
-                        ] as const
-                      ).map(([fid, nome, sub, Icone]) => (
-                        <button
-                          key={fid}
-                          type="button"
-                          role="radio"
-                          aria-checked={forma === fid}
-                          onClick={() => {
-                            chave.current = "";
-                            setForma(fid);
-                          }}
-                          className={cn(
-                            "flex items-center gap-3 rounded-2xl border p-4 text-left transition-colors",
-                            forma === fid ? "border-ouro bg-ouro/15" : "border-bone/15 bg-bone/[0.03] hover:border-bone/35",
-                          )}
-                        >
-                          <Icone className={cn("size-5 shrink-0", forma === fid ? "text-ouro" : "text-bone/50")} aria-hidden />
-                          <span>
-                            <span className="block text-sm font-bold">{nome}</span>
-                            <span className="block text-xs text-bone/55">{sub}</span>
-                          </span>
-                        </button>
-                      ))}
-                    </div>
-
-                    <AnimatePresence mode="wait" initial={false}>
-                      {forma === "pix" ? (
-                        <motion.p key="pix" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="mt-5 rounded-2xl bg-bone/[0.04] p-4 text-sm leading-relaxed text-bone/70">
-                          Ao confirmar, aparecem o <strong className="text-bone">QR Code</strong> e o código <strong className="text-bone">copia e cola</strong>. A vaga é confirmada assim que o pagamento cai, em segundos.
-                        </motion.p>
-                      ) : (
-                        <motion.div key="cartao" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="mt-5 grid gap-4 sm:grid-cols-2">
-                          <div className="relative sm:col-span-2">
-                            {campo("numero", "Número do cartão", { inputMode: "numeric", autoComplete: "cc-number", placeholder: "0000 0000 0000 0000" })}
-                            {band && (
-                              <span className="pointer-events-none absolute right-3 top-[2.4rem] rounded-md bg-ouro px-2 py-0.5 text-[0.62rem] font-extrabold uppercase tracking-wider text-carvao">
-                                {band}
-                              </span>
-                            )}
+                      {casal && (
+                        <Bloco titulo="Dados da pessoa 2" icone={<Users className="size-4 text-ouro" aria-hidden />}>
+                          <p className="-mt-2 mb-4 text-sm text-bone/55">Cada um recebe a própria avaliação, treino e dieta. O pagamento é feito por você.</p>
+                          <div className="grid gap-4 sm:grid-cols-2">
+                            {campo("nome2", "Nome completo", { autoComplete: "off", placeholder: "Nome e sobrenome" }, "sm:col-span-2")}
+                            {campo("email2", "E-mail", { type: "email", inputMode: "email", autoComplete: "off", placeholder: "email@exemplo.com" })}
+                            {campo("telefone2", "WhatsApp", { type: "tel", inputMode: "tel", autoComplete: "off", placeholder: "(11) 99999-9999" })}
                           </div>
-                          {campo("titular", "Nome no cartão", { autoComplete: "cc-name", placeholder: "Como está impresso" }, "sm:col-span-2")}
-                          {campo("validade", "Validade", { inputMode: "numeric", autoComplete: "cc-exp", placeholder: "MM/AA" })}
-                          {campo("cvv", "CVV", { inputMode: "numeric", autoComplete: "cc-csc", placeholder: band === "amex" ? "4 dígitos" : "3 dígitos" })}
-                          {campo("cep", "CEP do titular", { inputMode: "numeric", autoComplete: "postal-code", placeholder: "00000-000" })}
-                          {campo("numeroEndereco", "Número do endereço", { autoComplete: "address-line2", placeholder: "Ex.: 120" })}
-                          <div className="sm:col-span-2">
-                            <label htmlFor="ck-parcelas" className="text-xs font-semibold uppercase tracking-[0.14em] text-bone/70">
-                              Parcelas
-                            </label>
-                            <select
-                              id="ck-parcelas"
-                              value={parcelas}
-                              onChange={(e) => {
-                                chave.current = "";
-                                setParcelas(Number(e.target.value));
-                              }}
-                              className="mt-1.5 w-full appearance-none rounded-xl border border-bone/15 bg-bone/[0.04] px-4 py-3.5 text-base text-bone outline-none focus:border-ouro"
-                            >
-                              {opcoes.map((o) => (
-                                <option key={o.n} value={o.n} className="bg-carvao">
-                                  {o.texto}
-                                </option>
-                              ))}
-                            </select>
-                          </div>
-                        </motion.div>
+                        </Bloco>
                       )}
-                    </AnimatePresence>
-                  </Bloco>
+                    </>
+                  ) : (
+                    <>
+                      {/* dados já salvos, em uma linha, com atalho para corrigir */}
+                      <div className="flex items-start justify-between gap-4 rounded-[2rem] bg-carvao p-5 ring-1 ring-bone/10 sm:px-7">
+                        <div className="min-w-0 text-sm">
+                          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-bone/50">Seus dados</p>
+                          <p className="mt-1.5 truncate font-bold">{c.nome.trim()}</p>
+                          <p className="truncate text-bone/60">{c.email.trim()}</p>
+                          <p className="text-bone/60">{c.telefone}</p>
+                          {casal && <p className="mt-1 truncate text-bone/60">Pessoa 2: {c.nome2.trim()}</p>}
+                        </div>
+                        <button type="button" onClick={voltarDados} className="flex shrink-0 items-center gap-1.5 text-xs font-bold uppercase tracking-[0.12em] text-ouro hover:text-bone">
+                          <Pencil className="size-3.5" aria-hidden /> Alterar
+                        </button>
+                      </div>
+
+                      <Bloco numero="2" titulo="Pagamento">
+                        <div role="radiogroup" aria-label="Forma de pagamento" className="grid grid-cols-2 gap-3">
+                          {(
+                            [
+                              ["pix", "Pix", "Aprovação na hora", QrCode],
+                              ["cartao", "Cartão", `Até ${produto.semJuros}x sem juros`, CreditCard],
+                            ] as const
+                          ).map(([fid, nome, sub, Icone]) => (
+                            <button
+                              key={fid}
+                              type="button"
+                              role="radio"
+                              aria-checked={forma === fid}
+                              onClick={() => {
+                                chave.current = "";
+                                setForma(fid);
+                              }}
+                              className={cn(
+                                "flex items-center gap-3 rounded-2xl border p-4 text-left transition-colors",
+                                forma === fid ? "border-ouro bg-ouro/15" : "border-bone/15 bg-bone/[0.03] hover:border-bone/35",
+                              )}
+                            >
+                              <Icone className={cn("size-5 shrink-0", forma === fid ? "text-ouro" : "text-bone/50")} aria-hidden />
+                              <span>
+                                <span className="block text-sm font-bold">{nome}</span>
+                                <span className="block text-xs text-bone/55">{sub}</span>
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+
+                        <AnimatePresence mode="wait" initial={false}>
+                          {forma === "pix" ? (
+                            <motion.p key="pix" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="mt-5 rounded-2xl bg-bone/[0.04] p-4 text-sm leading-relaxed text-bone/70">
+                              Ao confirmar, aparecem o <strong className="text-bone">QR Code</strong> e o código <strong className="text-bone">copia e cola</strong>. A vaga é confirmada assim que o pagamento cai, em segundos.
+                            </motion.p>
+                          ) : (
+                            <motion.div key="cartao" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="mt-5 grid gap-4 sm:grid-cols-2">
+                              <div className="relative sm:col-span-2">
+                                {campo("numero", "Número do cartão", { inputMode: "numeric", autoComplete: "cc-number", placeholder: "0000 0000 0000 0000" })}
+                                {band && (
+                                  <span className="pointer-events-none absolute right-3 top-[2.4rem] rounded-md bg-ouro px-2 py-0.5 text-[0.62rem] font-extrabold uppercase tracking-wider text-white">
+                                    {band}
+                                  </span>
+                                )}
+                              </div>
+                              {campo("titular", "Nome no cartão", { autoComplete: "cc-name", placeholder: "Como está impresso" }, "sm:col-span-2")}
+                              {campo("validade", "Validade", { inputMode: "numeric", autoComplete: "cc-exp", placeholder: "MM/AA" })}
+                              {campo("cvv", "CVV", { inputMode: "numeric", autoComplete: "cc-csc", placeholder: band === "amex" ? "4 dígitos" : "3 dígitos" })}
+                              {campo("cep", "CEP do titular", { inputMode: "numeric", autoComplete: "postal-code", placeholder: "00000-000" })}
+                              {campo("numeroEndereco", "Número do endereço", { autoComplete: "address-line2", placeholder: "Ex.: 120" })}
+                              <div className="sm:col-span-2">
+                                <label htmlFor="ck-parcelas" className="text-xs font-semibold uppercase tracking-[0.14em] text-bone/70">
+                                  Parcelas
+                                </label>
+                                <select
+                                  id="ck-parcelas"
+                                  value={parcelas}
+                                  onChange={(e) => {
+                                    chave.current = "";
+                                    setParcelas(Number(e.target.value));
+                                  }}
+                                  className="mt-1.5 w-full appearance-none rounded-xl border border-bone/15 bg-bone/[0.04] px-4 py-3.5 text-base text-bone outline-none focus:border-ouro"
+                                >
+                                  {opcoes.map((o) => (
+                                    <option key={o.n} value={o.n} className="bg-carvao">
+                                      {o.texto}
+                                    </option>
+                                  ))}
+                                </select>
+                              </div>
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
+                      </Bloco>
+                    </>
+                  )}
                 </div>
 
-                {/* resumo: cartão azul, fixo ao lado no computador */}
-                <aside className="lg:sticky lg:top-6 lg:col-span-5">
-                  <div className="rounded-[2rem] bg-ouro p-6 text-carvao sm:p-8">
-                    <div className="flex items-start justify-between gap-3">
-                      <p className="text-[0.65rem] font-extrabold uppercase tracking-[0.2em] text-carvao/70">Resumo do pedido</p>
-                      {produto.destaque && <span className="rounded-full bg-carvao px-3 py-1 text-[0.6rem] font-extrabold uppercase tracking-[0.16em] text-ouro">{produto.destaque}</span>}
+                {/* resumo: cartão branco, fixo ao lado no computador */}
+                <aside className="min-w-0 lg:sticky lg:top-6 lg:col-span-5">
+                  <div className="rounded-[2rem] bg-white p-6 text-carvao shadow-[0_24px_60px_-30px_rgba(0,0,0,0.6)] sm:p-8">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <p className="text-[0.65rem] font-extrabold uppercase tracking-[0.2em] text-carvao/55">Resumo do pedido</p>
+                      {produto.destaque && <span className="shrink-0 whitespace-nowrap rounded-full bg-ouro px-3 py-1 text-[0.6rem] font-extrabold uppercase tracking-[0.12em] text-white">{produto.destaque}</span>}
                     </div>
                     <h2 className="mt-3 font-display text-[2.6rem] uppercase leading-none">{produto.nome}</h2>
-                    <p className="mt-1 font-serif text-xl italic text-carvao/60">
+                    <p className="mt-1 font-serif text-xl italic text-ouro">
                       {produto.meses} meses de acompanhamento{casal ? " · 2 pessoas" : ""}
                     </p>
 
-                    <ul className="mt-5 grid gap-1.5 border-t border-carvao/15 pt-5 text-sm">
+                    <ul className="mt-5 grid gap-1.5 border-t border-carvao/10 pt-5 text-sm text-carvao/80">
                       {[...INCLUSO.map((i) => i.titulo), ...(produto.exclusivo ? [produto.exclusivo] : [])].map((t) => (
                         <li key={t} className="flex gap-2.5">
-                          <span className="mt-0.5 grid size-4 shrink-0 place-items-center rounded-full bg-carvao text-ouro">
+                          <span className="mt-0.5 grid size-4 shrink-0 place-items-center rounded-full bg-ouro text-white">
                             <Check className="size-2.5" strokeWidth={3} />
                           </span>
                           {t}
@@ -326,59 +405,92 @@ export function CheckoutConsultoria({ id }: { id: ProdutoId }) {
                       ))}
                     </ul>
 
-                    <dl className="mt-6 space-y-2 border-t border-carvao/15 pt-5 text-sm">
+                    <dl className="mt-6 space-y-2 border-t border-carvao/10 pt-5 text-sm">
                       {produto.de && (
-                        <div className="flex justify-between text-carvao/60">
+                        <div className="flex justify-between text-carvao/50">
                           <dt>De</dt>
                           <dd className="line-through">{reais(produto.de)}</dd>
                         </div>
                       )}
-                      <div className="flex justify-between">
-                        <dt className="text-carvao/70">Forma</dt>
-                        <dd className="font-bold">{forma === "pix" ? "Pix à vista" : `Cartão em ${parcelas}x${comJuros ? " com juros" : " sem juros"}`}</dd>
-                      </div>
+                      {etapa === 2 && (
+                        <div className="flex justify-between">
+                          <dt className="text-carvao/60">Forma</dt>
+                          <dd className="font-bold">{forma === "pix" ? "Pix à vista" : `Cartão em ${parcelas}x${comJuros ? " com juros" : " sem juros"}`}</dd>
+                        </div>
+                      )}
                       <div className="flex items-end justify-between pt-1">
                         <dt className="font-bold">Total</dt>
                         <dd className="text-right">
                           <span className="block font-display text-5xl leading-none">{reais(total)}</span>
-                          {forma === "cartao" && parcelas > 1 && (
-                            <span className="text-xs font-semibold text-carvao/70">
-                              {parcelas}x de {reais(valorParcela(produto, parcelas))}
-                              {comJuros ? " com juros" : " sem juros"}
+                        </dd>
+                      </div>
+                      <div className="text-right">
+                        <dd>
+                          {etapa === 1 ? (
+                            <span className="text-xs font-semibold text-carvao/60">
+                              no Pix ou em até {produto.semJuros}x de {reais(valorParcela(produto, produto.semJuros))} sem juros
                             </span>
+                          ) : (
+                            forma === "cartao" &&
+                            parcelas > 1 && (
+                              <span className="text-xs font-semibold text-carvao/60">
+                                {parcelas}x de {reais(valorParcela(produto, parcelas))}
+                                {comJuros ? " com juros" : " sem juros"}
+                              </span>
+                            )
                           )}
                         </dd>
                       </div>
                     </dl>
 
-                    <label className="mt-6 flex cursor-pointer items-start gap-3 text-xs leading-relaxed text-carvao/80">
-                      <input
-                        id="ck-aceite"
-                        type="checkbox"
-                        checked={aceite}
-                        onChange={(e) => {
-                          setAceite(e.target.checked);
-                          setErros((x) => ({ ...x, aceite: undefined }));
-                        }}
-                        className="mt-0.5 size-4 shrink-0 accent-carvao"
-                      />
-                      Li e aceito os termos da consultoria e a política de privacidade. Sei que o acompanhamento começa após a avaliação.
-                    </label>
-                    {erros.aceite && (
-                      <p role="alert" className="mt-2 text-xs font-bold text-red-800">
-                        {erros.aceite}
-                      </p>
+                    {etapa === 2 && (
+                      <>
+                        <label className="mt-6 flex cursor-pointer items-start gap-3 text-xs leading-relaxed text-carvao/70">
+                          <input
+                            id="ck-aceite"
+                            type="checkbox"
+                            checked={aceite}
+                            onChange={(e) => {
+                              setAceite(e.target.checked);
+                              setErros((x) => ({ ...x, aceite: undefined }));
+                            }}
+                            className="mt-0.5 size-4 shrink-0 accent-ouro"
+                          />
+                          Li e aceito os termos da consultoria e a política de privacidade. Sei que o acompanhamento começa após a avaliação.
+                        </label>
+                        {erros.aceite && (
+                          <p role="alert" className="mt-2 text-xs font-bold text-red-600">
+                            {erros.aceite}
+                          </p>
+                        )}
+                      </>
                     )}
 
                     <button
                       type="submit"
                       disabled={enviando}
-                      className="mt-5 flex w-full items-center justify-center gap-2 rounded-full bg-carvao py-4 text-sm font-extrabold uppercase tracking-[0.08em] text-ouro transition-colors hover:bg-grafite disabled:opacity-70"
+                      className="mt-5 flex w-full items-center justify-center gap-2 rounded-full bg-ouro px-5 py-4 text-[0.8rem] font-extrabold uppercase tracking-[0.05em] text-white sm:text-sm sm:tracking-[0.08em] transition-colors hover:bg-ouro-deep disabled:opacity-70"
                     >
-                      <Lock className="size-4" aria-hidden />
-                      {enviando ? "Processando…" : forma === "pix" ? `Gerar Pix de ${reais(total)}` : `Pagar ${reais(total)}`}
+                      {etapa === 1 ? (
+                        <>
+                          {enviando ? (
+                            "Salvando…"
+                          ) : (
+                            <>
+                              <span className="sm:hidden">Ir para o pagamento</span>
+                              <span className="hidden sm:inline">Continuar para o pagamento</span>
+                            </>
+                          )}
+                          {!enviando && <ArrowRight className="size-4" aria-hidden />}
+                        </>
+                      ) : (
+                        <>
+                          <Lock className="size-4" aria-hidden />
+                          {enviando ? "Processando…" : forma === "pix" ? `Gerar Pix de ${reais(total)}` : `Pagar ${reais(total)}`}
+                        </>
+                      )}
                     </button>
-                    <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-[0.7rem] text-carvao/65">
+                    <p className="mt-3 flex items-center justify-center gap-1.5 text-center text-[0.7rem] text-carvao/55">
                       <ShieldCheck className="size-3.5" aria-hidden /> Pagamento processado pelo Asaas. Não guardamos os dados do cartão.
                     </p>
                   </div>
@@ -392,12 +504,48 @@ export function CheckoutConsultoria({ id }: { id: ProdutoId }) {
   );
 }
 
-function Bloco({ numero, titulo, icone, children }: { numero: string; titulo: string; icone?: ReactNode; children: ReactNode }) {
+/** Indicador das 2 etapas; a etapa 1 já concluída volta para os dados. */
+function Etapas({ atual, aoVoltar }: { atual: 1 | 2; aoVoltar: () => void }) {
+  const itens = [
+    [1, "Seus dados"],
+    [2, "Pagamento"],
+  ] as const;
+  return (
+    <ol id="ck-etapas" className="flex scroll-mt-6 items-center gap-3 text-xs font-bold uppercase tracking-[0.14em]" aria-label="Etapas do checkout">
+      {itens.map(([n, nome], i) => {
+        const feita = n < atual;
+        const ativa = n === atual;
+        const conteudo = (
+          <>
+            <span className={cn("grid size-7 place-items-center rounded-full text-[0.7rem]", ativa || feita ? "bg-ouro text-white" : "bg-bone/10 text-bone/50")}>
+              {feita ? <Check className="size-3.5" strokeWidth={3} aria-hidden /> : n}
+            </span>
+            <span className={ativa ? "text-bone" : "text-bone/50"}>{nome}</span>
+          </>
+        );
+        return (
+          <li key={n} className="flex items-center gap-3" aria-current={ativa ? "step" : undefined}>
+            {i > 0 && <span className="h-px w-8 bg-bone/20 sm:w-14" aria-hidden />}
+            {feita ? (
+              <button type="button" onClick={aoVoltar} className="flex items-center gap-2 hover:text-bone">
+                {conteudo}
+              </button>
+            ) : (
+              <span className="flex items-center gap-2">{conteudo}</span>
+            )}
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+function Bloco({ numero, titulo, icone, children }: { numero?: string; titulo: string; icone?: ReactNode; children: ReactNode }) {
   return (
     <fieldset className="rounded-[2rem] bg-carvao p-5 ring-1 ring-bone/10 sm:p-7">
       <legend className="sr-only">{titulo}</legend>
       <p className="mb-5 flex items-center gap-3 font-display text-2xl uppercase tracking-wide" aria-hidden>
-        <span className="grid size-9 place-items-center rounded-full bg-ouro font-display text-base text-carvao">{numero}</span>
+        {numero && <span className="grid size-9 place-items-center rounded-full bg-ouro font-display text-base text-white">{numero}</span>}
         {titulo}
         {icone}
       </p>
