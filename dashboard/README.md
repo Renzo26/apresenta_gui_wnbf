@@ -2,11 +2,11 @@
 
 Painel do gestor de tráfego: Meta Ads + formulários das páginas + CRM, cruzados pelo nome da campanha.
 
-Telas: Visão geral · Campanhas · Criativos · Páginas · Vendas e CRM.
+Telas: Visão geral · Campanhas · Criativos · Páginas · Vendas e CRM · Checkout.
 
 ```bash
 npm install
-npm run dev   # http://localhost:3000
+npm run dev   # http://localhost:3000 (com DATABASE_* do banco; DASH_ACESSO_LIVRE=1 entra sem o CRM, só no computador)
 ```
 
 ## Dados (reais)
@@ -20,7 +20,12 @@ npm run dev   # http://localhost:3000
 - **Meta Ads** (opcional, `META_ADS_TOKEN` + `META_AD_ACCOUNT_ID`): investimento, impressões, alcance,
   cliques no link, LPV, vídeo. Sem ela, os números de mídia ficam zerados e os custos aparecem "—".
 
-Guarda 5 minutos em memória (botão de atualizar força). Sem banco: `DASH_EXEMPLO=1` usa `src/lib/exemplo.ts`.
+Guarda 5 minutos em memória (botão de atualizar força).
+
+`GET /api/checkout` (`src/lib/fonte-checkout.ts`): vendas do checkout próprio da consultoria (`paginas.pedidos` e
+`paginas.checkouts`, Asaas), guardadas 1 minuto. Tela **Checkout**: faturamento, funil, Pix × cartão, planos, lista
+de vendas (filtros, detalhes, planilha), checkouts abandonados com WhatsApp e origem pelas UTMs.
+`POST /api/checkout/vendas` lança uma venda à mão (marcada `parametros.manual`); `DELETE ?id=` exclui só as manuais.
 
 ## Acesso
 

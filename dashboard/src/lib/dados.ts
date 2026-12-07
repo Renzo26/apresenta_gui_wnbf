@@ -3,7 +3,6 @@
  *  - Meta Ads (insights por anúncio/dia): investimento, impressões, alcance, cliques, LPV, vídeo
  *  - Formulários das páginas (paginas.leads): leads por campanha/anúncio pelas UTMs
  *  - CRM (crm.conversas): conversas iniciadas, grupo, vendas por plano
- * Sem banco configurado (DASH_EXEMPLO=1), usa os dados de exemplo de src/lib/exemplo.ts.
  */
 import type { StaticImageData } from "next/image";
 
@@ -49,7 +48,7 @@ export type Criativo = {
   campanhaId: string;
   nome: string;
   formato: Formato;
-  /** Miniatura do anúncio: URL da Meta (dados reais) ou imagem local (exemplo). Sem imagem: null. */
+  /** Miniatura do anúncio: URL da Meta. Sem imagem: null. */
   imagem: StaticImageData | string | null;
   /** Link para abrir o anúncio (prévia da Meta), quando houver. */
   link?: string;
@@ -103,8 +102,8 @@ export type LinhaAtendimento = {
 
 export type Dados = {
   atualizadoEm: string;
-  /** De onde vieram os números: banco (CRM + formulários), Meta Ads ou dados de exemplo. */
-  fontes: { banco: boolean; meta: boolean; exemplo: boolean };
+  /** De onde vieram os números: banco (CRM + formulários) e Meta Ads. */
+  fontes: { banco: boolean; meta: boolean };
   /** Avisos para mostrar no topo (ex.: Meta Ads não conectada). */
   avisos: string[];
   /** Endereço do CRM, para o link "Voltar ao CRM". */

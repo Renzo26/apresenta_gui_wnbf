@@ -3,7 +3,7 @@ import Image from "next/image";
 import type { Criativo } from "@/lib/dados";
 import { cn } from "@/lib/utils";
 
-/** Miniatura do anúncio: imagem local (exemplo), URL da Meta (dados reais) ou um vazio discreto. */
+/** Miniatura do anúncio: URL da Meta ou um vazio discreto. */
 export function ImagemCriativo({ imagem, alt, sizes, className }: { imagem: Criativo["imagem"]; alt: string; sizes: string; className?: string }) {
   if (!imagem) {
     return (

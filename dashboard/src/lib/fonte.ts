@@ -40,7 +40,7 @@ const FUSO = "America/Sao_Paulo";
 const DIAS = 90; // janela que o dashboard carrega
 
 let cliente: postgres.Sql | undefined;
-function db() {
+export function db() {
   cliente ??= postgres({
     host: process.env.DATABASE_HOST ?? "db",
     port: Number(process.env.DATABASE_PORT ?? 5432),
@@ -504,7 +504,7 @@ export async function montarDados(): Promise<Dados> {
 
   return {
     atualizadoEm: new Date().toISOString(),
-    fontes: { banco: true, meta: Boolean(meta), exemplo: false },
+    fontes: { banco: true, meta: Boolean(meta) },
     avisos,
     crmUrl: process.env.CRM_URL,
     dias,

@@ -1,10 +1,10 @@
 // Tudo no dashboard exige a sessão aberta pelo botão do CRM (ver src/lib/acesso.ts).
 // Sem sessão: páginas mostram /acesso; a API responde 401.
 import { NextResponse, type NextRequest } from "next/server";
-import { COOKIE, lerSessao, modoExemplo } from "@/lib/acesso";
+import { acessoLivre, COOKIE, lerSessao } from "@/lib/acesso";
 
 export async function proxy(req: NextRequest) {
-  if (modoExemplo()) return NextResponse.next();
+  if (acessoLivre()) return NextResponse.next();
   if (await lerSessao(req.cookies.get(COOKIE)?.value)) return NextResponse.next();
   if (req.nextUrl.pathname.startsWith("/api/")) return NextResponse.json({ erro: "sem acesso" }, { status: 401 });
   return NextResponse.rewrite(new URL("/acesso", req.url));

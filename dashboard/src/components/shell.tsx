@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, BadgeDollarSign, Images, LayoutDashboard, Megaphone, Moon, PanelLeftClose, PanelLeftOpen, PanelsTopLeft, RefreshCw, Sun, TriangleAlert } from "lucide-react";
+import { ArrowLeft, BadgeDollarSign, Images, ShoppingCart, LayoutDashboard, Megaphone, Moon, PanelLeftClose, PanelLeftOpen, PanelsTopLeft, RefreshCw, Sun, TriangleAlert } from "lucide-react";
 import { motion } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -17,6 +17,7 @@ const NAV = [
   { href: "/criativos", nome: "Criativos", icone: Images },
   { href: "/paginas", nome: "Páginas", icone: PanelsTopLeft },
   { href: "/vendas", nome: "Vendas e CRM", icone: BadgeDollarSign },
+  { href: "/checkout", nome: "Checkout", icone: ShoppingCart },
 ];
 
 const CHAVE_MENU = "dash-menu-recolhido";
@@ -268,12 +269,10 @@ export function Cabecalho({ indice, titulo, acento, descricao }: { indice: strin
 function Fontes() {
   const { dados } = useDados();
   if (!dados) return null;
-  const itens = dados.fontes.exemplo
-    ? [{ nome: "Dados de exemplo", ok: false }]
-    : [
-        { nome: "CRM + formulários", ok: dados.fontes.banco },
-        { nome: dados.fontes.meta ? "Meta Ads" : "Meta Ads (não conectada)", ok: dados.fontes.meta },
-      ];
+  const itens = [
+    { nome: "CRM + formulários", ok: dados.fontes.banco },
+    { nome: dados.fontes.meta ? "Meta Ads" : "Meta Ads (não conectada)", ok: dados.fontes.meta },
+  ];
   return (
     <ul className="space-y-1.5 text-[0.68rem] text-apagado">
       {itens.map((i) => (

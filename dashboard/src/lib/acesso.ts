@@ -12,8 +12,8 @@ export const COOKIE = "dlm_gestor";
 export const DURACAO_S = 12 * 60 * 60;
 
 const segredo = () => process.env.CRM_JWT_SECRET ?? "";
-/** Dados de exemplo e acesso livre: só no computador (DASH_EXEMPLO=1). */
-export const modoExemplo = () => process.env.DASH_EXEMPLO === "1";
+/** Só no computador (npm run dev): DASH_ACESSO_LIVRE=1 abre o dashboard sem o passe do CRM, com os dados do banco. */
+export const acessoLivre = () => process.env.NODE_ENV !== "production" && process.env.DASH_ACESSO_LIVRE === "1";
 
 const b64url = (b: ArrayBuffer | Uint8Array) =>
   btoa(String.fromCharCode(...new Uint8Array(b instanceof Uint8Array ? b : new Uint8Array(b))))
