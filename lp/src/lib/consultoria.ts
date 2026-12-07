@@ -47,7 +47,8 @@ export const PRODUTOS: Produto[] = [
     semJuros: 3,
     maxParcelas: 10,
     destaque: "Melhor custo-benefício",
-    exclusivo: "Ligação de alinhamento ao vivo",
+    // ligação marcada na 1ª semana da consultoria, de 20 a 30 minutos (confirmado pelo cliente)
+    exclusivo: "Ligação ao vivo de alinhamento (20 a 30 min, na 1ª semana)",
   },
   {
     id: "semestral-casal",
@@ -102,13 +103,13 @@ export const precoExplicito = (p: Produto) =>
   `${reais(p.preco)} à vista ou ${p.semJuros}x de ${reais(parcela(p))} sem juros (equivale a ${reais(porMes(p))} por mês${p.pessoas === 2 ? " por pessoa" : ""})`;
 
 /**
- * Garantia/reembolso. Hoje: só o direito de arrependimento da lei (art. 49 do CDC, compra fora do estabelecimento).
- * TODO: validar o texto com o advogado/contador do cliente e trocar se ele definir uma garantia maior.
+ * Garantia/reembolso definida pelo cliente: 7 dias contados da ENTREGA do plano (treino e dieta), não da data da compra.
+ * É mais do que a lei pede (art. 49 do CDC conta da compra). TODO: o advogado/contador ainda deve validar o texto.
  */
 export const GARANTIA = {
-  titulo: "7 dias para desistir",
+  titulo: "7 dias de garantia",
   texto:
-    "Comprou e mudou de ideia? Em até 7 dias depois da compra você pode desistir e recebe 100% do valor de volta, sem precisar explicar o motivo. É só chamar a equipe no WhatsApp.",
+    "Recebeu o seu treino e a sua dieta e não era o que você esperava? Você tem 7 dias a partir da entrega do plano (não da data da compra) para desistir e receber 100% do valor de volta, sem precisar explicar o motivo. É só chamar a equipe no WhatsApp.",
 };
 
 export const FAQ_CONSULTORIA = [
@@ -126,7 +127,7 @@ export const FAQ_CONSULTORIA = [
   },
   {
     p: "Qual plano compensa mais?",
-    r: "O anual: é o menor valor por mês de acompanhamento e ainda vem com uma ligação de alinhamento ao vivo com o Jayme, exclusiva desse plano.",
+    r: "O anual: é o menor valor por mês de acompanhamento e ainda vem com uma ligação de alinhamento ao vivo com o Jayme, exclusiva desse plano. Ela é marcada durante a primeira semana da consultoria e dura de 20 a 30 minutos.",
   },
   {
     p: "O que está incluso na consultoria?",
@@ -142,7 +143,7 @@ export const FAQ_CONSULTORIA = [
   },
   {
     p: "E se eu me arrepender da compra?",
-    r: `${GARANTIA.texto} É o direito de arrependimento previsto no Código de Defesa do Consumidor para compras online.`,
+    r: `${GARANTIA.texto} Como o prazo só começa quando o plano chega, você vê o seu treino e a sua dieta antes de decidir.`,
   },
   {
     p: "O pagamento é seguro?",
