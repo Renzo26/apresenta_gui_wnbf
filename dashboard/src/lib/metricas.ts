@@ -109,7 +109,8 @@ export function derivados(t: Totais) {
     cpl: custo(t.investimento, t.leads),
     cplMeta: custo(t.investimento, t.leadsMeta),
     custoConversa: custo(t.investimento, t.conversas),
-    taxaFechamento: div(t.vendas * 100, t.conversas),
+    /** Leads (formulário) que viraram venda. */
+    taxaFechamento: div(t.vendas * 100, t.leads),
     cac: custo(t.investimento, t.vendas),
     roas: div(t.faturamento, t.investimento),
     ticket: div(t.faturamento, t.vendas),

@@ -95,7 +95,7 @@ export function VisaoGeral() {
         <Kpi rotulo="Conversas" valor={ads.conversas} formato={fmt.int} delta={v(ads.conversas, adsAntes.conversas)} serie={dia.map((x) => x.conversas)} nota={`${fmt.brl(d.custoConversa)} por conversa`} />
         <Kpi rotulo="Vendas" valor={ads.vendas} formato={fmt.int} delta={v(ads.vendas, adsAntes.vendas)} serie={dia.map((x) => x.vendas)} nota={`CAC ${fmt.brl(d.cac)}`} />
         <Kpi rotulo="Ticket médio" valor={d.ticket} formato={fmt.brl0} delta={v(d.ticket, dAntes.ticket)} nota="Por venda das campanhas" />
-        <Kpi rotulo="Fechamento" valor={d.taxaFechamento} formato={(x) => fmt.pct(x)} delta={v(d.taxaFechamento, dAntes.taxaFechamento)} nota="Conversas que viraram venda" />
+        <Kpi rotulo="Fechamento" valor={d.taxaFechamento} formato={(x) => fmt.pct(x)} delta={v(d.taxaFechamento, dAntes.taxaFechamento)} nota="Leads que viraram venda" />
       </div>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-12">
