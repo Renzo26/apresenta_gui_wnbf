@@ -5,7 +5,7 @@
 import { INCLUSO_BF } from "@/lib/black-friday";
 import { PERFIL, whatsappUrl } from "@/lib/content";
 
-export type ProdutoId = "trimestral" | "semestral" | "anual" | "semestral-casal";
+export type ProdutoId = "trimestral" | "semestral" | "anual" | "semestral-casal" | "anual-casal";
 
 export type Produto = {
   /** vai na URL do checkout: /checkout/<id> */
@@ -50,18 +50,29 @@ export const PRODUTOS: Produto[] = [
     // ligação marcada na 1ª semana da consultoria, de 20 a 30 minutos (confirmado pelo cliente)
     exclusivo: "Ligação ao vivo de alinhamento (20 a 30 min, na 1ª semana)",
   },
+  // planos em casal (preços confirmados pelo cliente em 07/12/2026): "de" = dois planos individuais
   {
     id: "semestral-casal",
     nome: "Semestral em casal",
     meses: 6,
     pessoas: 2,
-    // TODO: preço provisório (20% sobre dois semestrais) — confirmar com o cliente
-    preco: 2158,
+    preco: 2300,
     de: 2698,
     semJuros: 3,
     maxParcelas: 6,
     destaque: "Para 2 pessoas",
-    provisorio: true,
+  },
+  {
+    id: "anual-casal",
+    nome: "Anual em casal",
+    meses: 12,
+    pessoas: 2,
+    preco: 4200,
+    de: 4698,
+    semJuros: 3,
+    maxParcelas: 10,
+    destaque: "Para 2 pessoas",
+    exclusivo: "Ligação ao vivo de alinhamento (20 a 30 min, na 1ª semana)",
   },
 ];
 
@@ -119,11 +130,11 @@ export const FAQ_CONSULTORIA = [
   },
   {
     p: "Posso parcelar?",
-    r: `Sim. Todos os planos saem em até ${PARCELAS_SEM_JUROS}x sem juros no cartão. O semestral e o semestral em casal também em até 6x e o anual em até 10x, com juros. No Pix o pagamento é à vista.`,
+    r: `Sim. Todos os planos saem em até ${PARCELAS_SEM_JUROS}x sem juros no cartão. Os semestrais (individual e em casal) também em até 6x e os anuais em até 10x, com juros. No Pix o pagamento é à vista.`,
   },
   {
-    p: "Como funciona o semestral em casal?",
-    r: "São dois planos semestrais, um para cada pessoa, por um valor menor do que dois planos separados. Cada um tem a própria avaliação, o próprio treino e a própria dieta, e os dois falam com a equipe no WhatsApp.",
+    p: "Como funcionam os planos em casal?",
+    r: "São dois planos, um para cada pessoa, por um valor menor do que dois planos separados: o semestral em casal e o anual em casal. Cada um tem a própria avaliação, o próprio treino e a própria dieta, e os dois falam com a equipe no WhatsApp.",
   },
   {
     p: "Qual plano compensa mais?",
@@ -151,7 +162,7 @@ export const FAQ_CONSULTORIA = [
   },
 ];
 
-export const RESUMO_CONSULTORIA = `Consultoria online de treino e dieta de ${PERFIL.nome} (${PERFIL.marca}), primeiro brasileiro campeão da WNBF. Planos trimestral, semestral, anual e semestral em casal, em até ${PARCELAS_SEM_JUROS}x sem juros.`;
+export const RESUMO_CONSULTORIA = `Consultoria online de treino e dieta de ${PERFIL.nome} (${PERFIL.marca}), primeiro brasileiro campeão da WNBF. Planos trimestral, semestral, anual e em casal (semestral e anual), em até ${PARCELAS_SEM_JUROS}x sem juros.`;
 
 // ---------- campos do checkout ----------
 

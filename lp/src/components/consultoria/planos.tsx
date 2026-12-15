@@ -15,11 +15,11 @@ import { CTA_DUVIDA, GARANTIA, INCLUSO, PARCELAS_SEM_JUROS, PRODUTOS, linkChecko
 
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
-const [trimestral, semestral, anual, casal] = PRODUTOS;
+const [trimestral, semestral, anual, ...casais] = PRODUTOS;
 
 /**
  * Planos (mesmo layout da Black): o anual em destaque, grande e com foto; semestral e trimestral empilhados ao lado;
- * o semestral em casal numa faixa larga embaixo. Cada botão leva ao checkout interno /checkout/<id>.
+ * os planos em casal (semestral e anual) numa faixa larga embaixo. Cada botão leva ao checkout interno /checkout/<id>.
  */
 export function ConPlanos() {
   const ref = useRef<HTMLElement>(null);
@@ -48,11 +48,11 @@ export function ConPlanos() {
           <div className="lg:col-span-7">
             <Eyebrow index="01">Escolha seu plano</Eyebrow>
             <SplitReveal className="mt-6 font-display text-[clamp(2.8rem,6vw,5.5rem)] uppercase leading-[0.92] text-carvao">
-              Quatro planos. <span className="font-serif normal-case italic text-ouro-deep">O mesmo acompanhamento.</span>
+              Sozinho ou em casal. <span className="font-serif normal-case italic text-ouro-deep">O mesmo acompanhamento.</span>
             </SplitReveal>
           </div>
           <p className="max-w-md text-[1.05rem] leading-relaxed text-ink/70 lg:col-span-5 lg:justify-self-end">
-            No Pix à vista ou em {PARCELAS_SEM_JUROS}x sem juros no cartão (o semestral também em até 6x e o anual em até 10x, com juros). O botão leva ao pagamento seguro, aqui mesmo no site.
+            No Pix à vista ou em {PARCELAS_SEM_JUROS}x sem juros no cartão (os semestrais também em até 6x e os anuais em até 10x, com juros). O botão leva ao pagamento seguro, aqui mesmo no site.
           </p>
         </div>
 
@@ -93,25 +93,33 @@ export function ConPlanos() {
           <motion.article
             whileHover={{ y: -6 }}
             transition={{ type: "spring", stiffness: 260, damping: 22 }}
-            className="plano relative grid gap-6 overflow-hidden rounded-[2rem] bg-carvao p-6 text-bone ring-1 ring-ouro/40 sm:p-8 lg:col-span-12 lg:grid-cols-12 lg:items-center lg:gap-10"
+            className="plano relative grid gap-6 overflow-hidden rounded-[2rem] bg-carvao p-6 text-bone ring-1 ring-ouro/40 sm:p-8 lg:col-span-12 lg:grid-cols-12 lg:gap-10"
           >
             <div className="lg:col-span-4">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-ouro px-3 py-1 text-[0.65rem] font-extrabold uppercase tracking-[0.18em] text-carvao">
-                <Users className="size-3.5" aria-hidden /> {casal.destaque}
+                <Users className="size-3.5" aria-hidden /> Para 2 pessoas
               </span>
-              <h3 className="mt-4 font-display text-[clamp(2.2rem,3.6vw,3.2rem)] uppercase leading-none">{casal.nome}</h3>
+              <h3 className="mt-4 font-display text-[clamp(2.2rem,3.6vw,3.2rem)] uppercase leading-none">Em casal</h3>
               <p className="mt-3 max-w-sm text-sm leading-relaxed text-bone/65">
-                Dois planos semestrais, um para cada um, para treinar e evoluir juntos. Cada pessoa tem a própria avaliação, treino e dieta.
+                Dois planos, um para cada um, para treinar e evoluir juntos, por menos do que dois planos separados. Cada pessoa tem a própria avaliação, treino e dieta.
               </p>
             </div>
-            <div className="lg:col-span-5">
-              <Preco produto={casal} escuro />
-              <Checks itens={outrasFormas(casal)} escuro className="mt-5" />
-            </div>
-            <div className="lg:col-span-3 lg:justify-self-end">
-              <MagneticButton href={linkCheckout(casal)} variant="compra" className="w-full lg:w-auto">
-                Quero em casal
-              </MagneticButton>
+            <div className="grid gap-4 sm:grid-cols-2 lg:col-span-8">
+              {casais.map((p) => (
+                <div key={p.id} className="flex flex-col rounded-[1.5rem] bg-bone/[0.05] p-5 ring-1 ring-bone/10 sm:p-6">
+                  <div className="flex items-start justify-between gap-3">
+                    <h4 className="font-display text-[clamp(1.7rem,2.4vw,2.1rem)] uppercase leading-none">{p.nome}</h4>
+                    <span className="font-serif text-2xl italic text-bone/40">{p.meses} meses</span>
+                  </div>
+                  <Preco produto={p} escuro className="mt-4" />
+                  <Checks itens={outrasFormas(p)} escuro className="mt-5" />
+                  {p.exclusivo && <p className="mt-4 text-sm font-bold text-ouro">+ {p.exclusivo}</p>}
+                  <div className="flex-1" />
+                  <MagneticButton href={linkCheckout(p)} variant="compra" className="mt-6 w-full sm:w-auto sm:self-start">
+                    {p.meses === 12 ? "Quero o anual em casal" : "Quero o semestral em casal"}
+                  </MagneticButton>
+                </div>
+              ))}
             </div>
           </motion.article>
         </div>

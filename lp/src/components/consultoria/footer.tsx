@@ -14,7 +14,7 @@ import { CONTACT, PERFIL } from "@/lib/content";
 gsap.registerPlugin(useGSAP, ScrollTrigger);
 
 // do maior para o menor: o anual (melhor custo-benefício) em destaque
-const ORDEM = [PRODUTOS[2], PRODUTOS[1], PRODUTOS[0], PRODUTOS[3]];
+const ORDEM = [PRODUTOS[2], PRODUTOS[1], PRODUTOS[0], PRODUTOS[4], PRODUTOS[3]];
 
 /** Fechamento: mesmo rodapé da Black, com um botão por plano (vai ao checkout) e "DLM TEAM" subindo ao fundo. */
 export function ConFooter() {

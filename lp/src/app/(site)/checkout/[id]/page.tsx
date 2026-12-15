@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { CheckoutConsultoria } from "@/components/consultoria/checkout";
 import { PRODUTOS, produtoPorId } from "@/lib/consultoria";
 
-// Checkout interno de cada plano: /checkout/trimestral, /checkout/semestral, /checkout/anual, /checkout/semestral-casal.
+// Checkout interno de cada plano: /checkout/trimestral, /checkout/semestral, /checkout/anual, /checkout/semestral-casal, /checkout/anual-casal.
 // Fora do Google (página de pagamento). Cobrança pelo Asaas: /api/checkout e o webhook /api/webhooks/asaas.
 
 export const viewport: Viewport = { themeColor: "#0b0b0a" };

@@ -4,7 +4,7 @@ import { FAQ_CONSULTORIA, PRODUTOS, RESUMO_CONSULTORIA, temPrecoProvisorio } fro
 import { PERFIL } from "@/lib/content";
 
 // Página de venda da consultoria (design da Black em azul). Os planos levam ao checkout interno /checkout/<id>.
-// Enquanto houver preço provisório (semestral em casal), fica fora do Google.
+// Enquanto houver preço provisório (provisorio: true em PRODUTOS), fica fora do Google.
 
 export const viewport: Viewport = { themeColor: "#0b0b0a" };
 
