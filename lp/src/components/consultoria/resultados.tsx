@@ -29,6 +29,23 @@ import aluna9Antes from "@/assets/resultados/aluna9-antes.jpg";
 import aluna9Depois from "@/assets/resultados/aluna9-depois.jpg";
 import aluna10Antes from "@/assets/resultados/aluna10-antes.jpg";
 import aluna10Depois from "@/assets/resultados/aluna10-depois.jpg";
+// mais alunos: artes de antes/depois do Instagram, recortadas só na parte das fotos (com nome e selo)
+import stPedroTeodoro from "@/assets/resultados/stories/pedro-teodoro.jpg";
+import stRubensGomes from "@/assets/resultados/stories/rubens-gomes.jpg";
+import stJorgeRodriguez from "@/assets/resultados/stories/jorge-rodriguez.jpg";
+import stMarcianoMarquez from "@/assets/resultados/stories/marciano-marquez.jpg";
+import stJoaoGabriel1 from "@/assets/resultados/stories/joao-gabriel-1.jpg";
+import stRubenOzono from "@/assets/resultados/stories/ruben-ozono.jpg";
+import stJoaoGabriel2 from "@/assets/resultados/stories/joao-gabriel-2.jpg";
+import stVanessaRezende from "@/assets/resultados/stories/vanessa-rezende.jpg";
+import stJohanna from "@/assets/resultados/stories/johanna.jpg";
+import stLeoMachado from "@/assets/resultados/stories/leo-machado.jpg";
+import stPriscila1 from "@/assets/resultados/stories/priscila-1.jpg";
+import stPedroStafford from "@/assets/resultados/stories/pedro-stafford.jpg";
+import stVinicius1 from "@/assets/resultados/stories/vinicius-1.jpg";
+import stPriscila2 from "@/assets/resultados/stories/priscila-2.jpg";
+import stMatheusLobo from "@/assets/resultados/stories/matheus-lobo.jpg";
+import stVinicius2 from "@/assets/resultados/stories/vinicius-2.jpg";
 import { Eyebrow } from "@/components/ui/eyebrow";
 import { SplitReveal } from "@/components/ui/split-reveal";
 import { DEPOIMENTOS_COMPLETOS } from "@/lib/content";
@@ -82,6 +99,26 @@ const EXTRAS_BF: ((typeof DEPOIMENTOS_COMPLETOS)[number] & { antes: StaticImageD
 ];
 
 const RESULTADOS = [...EXTRAS_BF, ...DEPOIMENTOS_COMPLETOS.map((d, i) => ({ ...d, antes: FOTOS[i][0], depois: FOTOS[i][1] }))];
+/** Galeria abaixo dos cards: antes e depois de mais alunos (a arte já traz o nome e os rótulos). */
+const GALERIA: { img: StaticImageData; nome: string }[] = [
+  { img: stPedroTeodoro, nome: "Pedro Teodoro" },
+  { img: stRubensGomes, nome: "Rubens Gomes" },
+  { img: stJorgeRodriguez, nome: "Jorge Rodriguez" },
+  { img: stMarcianoMarquez, nome: "Marciano Marquez" },
+  { img: stJoaoGabriel1, nome: "João Gabriel" },
+  { img: stRubenOzono, nome: "Rubén Ozono" },
+  { img: stJoaoGabriel2, nome: "João Gabriel" },
+  { img: stVanessaRezende, nome: "Vanessa Rezende" },
+  { img: stJohanna, nome: "Johanna" },
+  { img: stLeoMachado, nome: "Leo Machado" },
+  { img: stPriscila1, nome: "Priscila P." },
+  { img: stPedroStafford, nome: "Pedro Stafford" },
+  { img: stVinicius1, nome: "Vinicius O." },
+  { img: stPriscila2, nome: "Priscila P." },
+  { img: stMatheusLobo, nome: "Matheus Lobo" },
+  { img: stVinicius2, nome: "Vinicius O." },
+];
+
 /** Grade de 3 colunas (6 trilhas no lg): se a última linha ficar com 2 cards, ela vai para o centro. */
 const SOBRA = RESULTADOS.length % 3;
 
@@ -199,6 +236,23 @@ export function ConResultados() {
                   </p>
                   {r.nome && <p className="mt-4 text-xs font-semibold uppercase tracking-[0.18em] text-bone/50">{r.nome}</p>}
                 </div>
+              </li>
+            ))}
+          </ul>
+
+          <h3 className="mt-16 text-center font-display text-[clamp(1.8rem,3.4vw,2.8rem)] uppercase leading-none">
+            Mais <span className="font-serif normal-case italic">resultados</span>
+          </h3>
+          <ul className="mt-8 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+            {GALERIA.map((g, i) => (
+              <li key={i} className="res-card overflow-hidden rounded-[1.25rem] bg-carvao sm:rounded-[1.5rem]">
+                <Image
+                  src={g.img}
+                  alt={`${g.nome}: antes e depois na consultoria`}
+                  placeholder="blur"
+                  sizes="(min-width: 1024px) 300px, 48vw"
+                  className="h-auto w-full"
+                />
               </li>
             ))}
           </ul>
