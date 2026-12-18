@@ -1,5 +1,6 @@
 import { ConDuvidas } from "@/components/consultoria/duvidas";
 import { ConFooter } from "@/components/consultoria/footer";
+import { ConFormCheckout } from "@/components/consultoria/form-checkout";
 import { ConHeader } from "@/components/consultoria/header";
 import { ConHero } from "@/components/consultoria/hero";
 import { ConIntro } from "@/components/consultoria/intro";
@@ -16,7 +17,8 @@ const FAIXA = ["Consultoria DLM", "1º campeão brasileiro WNBF", "Treino e diet
 
 /**
  * /consultoria: a mesma composição da página da Black (hero, painel claro, seção escura, resultados, painel claro, rodapé),
- * em azul, preto e branco (.tema-azul). Os botões dos planos levam ao checkout interno /checkout/<id>.
+ * em azul, preto e branco (.tema-azul). Os botões dos planos abrem o popup de dados (ConFormCheckout), que grava
+ * o contato e leva ao checkout interno /checkout/<id> já preenchido.
  */
 export function PaginaConsultoria({ jsonLd }: { jsonLd?: object }) {
   return (
@@ -50,6 +52,7 @@ export function PaginaConsultoria({ jsonLd }: { jsonLd?: object }) {
       </main>
       <ConFooter />
       <ConStickyCta />
+      <ConFormCheckout />
     </div>
   );
 }

@@ -26,6 +26,7 @@ import {
   type ResultadoPagamento,
   type StatusPedido,
 } from "@/lib/consultoria";
+import { lerContato } from "@/lib/contato-checkout";
 import { mascaraTelefone } from "@/lib/lead";
 import { codigoCampanha, evento, idsMeta, novoEventId, origem } from "@/lib/rastreio";
 import { cn } from "@/lib/utils";
@@ -54,7 +55,8 @@ const MASCARAS: Partial<Record<keyof Campos, (s: string) => string>> = {
 /**
  * Checkout interno de um plano (/checkout/<id>), no design da Black em azul, em 2 etapas:
  * 1) dados da pessoa: "Continuar" grava em /api/checkout/dados (fica o contato de quem não paga);
- * 2) forma de pagamento: `pagar()` manda para /api/checkout, que cobra no Asaas.
+ * 2) forma de pagamento, CPF e cartão: `pagar()` manda para /api/checkout, que cobra no Asaas.
+ * Quem vem do popup da /consultoria (ConFormCheckout) já gravou a etapa 1: o checkout abre preenchido, na etapa 2.
  * O CPF e o cartão vão só para o Asaas, nada disso fica gravado.
  */
 export function CheckoutConsultoria({ id }: { id: ProdutoId }) {
@@ -86,7 +88,22 @@ export function CheckoutConsultoria({ id }: { id: ProdutoId }) {
       utm_source: o.utm_source,
       utm_content: o.utm_content,
     });
-  }, [produto]);
+
+    // contato do popup da /consultoria (ou de uma visita anterior) neste navegador
+    const salvo = lerContato();
+    if (!salvo) return;
+    const k = salvo.contato;
+    const preenchido = { ...k, ...(casal ? {} : { nome2: "", email2: "", telefone2: "" }) };
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- leitura do armazenamento do navegador ao abrir (a página sai pronta do build)
+    setC((x) => (x.nome ? x : { ...x, ...preenchido }));
+    // gravado há pouco, para este plano e completo: pula direto para o pagamento
+    const completo = nomeOk(k.nome) && emailOk(k.email) && telOk(k.telefone) && (!casal || (nomeOk(k.nome2) && emailOk(k.email2) && telOk(k.telefone2)));
+    if (salvo.recente && salvo.checkout && salvo.produto === produto.id && completo) {
+      setCheckout(salvo.checkout);
+      setEtapa(2);
+      evento("AddPaymentInfo", { value: produto.preco, currency: "BRL", content_name: `Consultoria ${produto.nome}` });
+    }
+  }, [produto, casal]);
   const band = bandeira(c.numero);
   const opcoes = Array.from({ length: produto.maxParcelas }, (_, i) => {
     const n = i + 1;
@@ -105,7 +122,6 @@ export function CheckoutConsultoria({ id }: { id: ProdutoId }) {
     if (!nomeOk(c.nome)) e.nome = "Digite nome e sobrenome.";
     if (!emailOk(c.email)) e.email = "Digite um e-mail válido.";
     if (!telOk(c.telefone)) e.telefone = "Digite o WhatsApp com DDD.";
-    if (!cpfValido(c.cpf)) e.cpf = "CPF inválido.";
     if (casal) {
       if (!nomeOk(c.nome2)) e.nome2 = "Digite nome e sobrenome.";
       if (!emailOk(c.email2)) e.email2 = "Digite um e-mail válido.";
@@ -117,6 +133,7 @@ export function CheckoutConsultoria({ id }: { id: ProdutoId }) {
 
   const validarPagamento = (): Erros => {
     const e: Erros = {};
+    if (!cpfValido(c.cpf)) e.cpf = "CPF inválido.";
     if (forma === "cartao") {
       if (!cartaoValido(c.numero)) e.numero = "Confira o número do cartão.";
       if (!nomeOk(c.titular)) e.titular = "Como está impresso no cartão.";
@@ -211,7 +228,7 @@ export function CheckoutConsultoria({ id }: { id: ProdutoId }) {
     } else {
       chave.current = ""; // recusado: a próxima tentativa é um pedido novo
       const doServidor = (r.erros ?? {}) as Erros;
-      const deDados = (["nome", "email", "telefone", "cpf", "nome2", "email2", "telefone2"] as const).some((k) => doServidor[k]);
+      const deDados = (["nome", "email", "telefone", "nome2", "email2", "telefone2"] as const).some((k) => doServidor[k]);
       if (deDados) setEtapa(1);
       setErros({ ...doServidor, aceite: Object.keys(doServidor).length ? doServidor.aceite : r.erro });
       setTimeout(() => focar(doServidor), 0);
@@ -281,7 +298,6 @@ export function CheckoutConsultoria({ id }: { id: ProdutoId }) {
                           {campo("nome", "Nome completo", { autoComplete: "name", placeholder: "Seu nome e sobrenome" }, "sm:col-span-2")}
                           {campo("email", "E-mail", { type: "email", inputMode: "email", autoComplete: "email", placeholder: "voce@email.com" })}
                           {campo("telefone", "WhatsApp", { type: "tel", inputMode: "tel", autoComplete: "tel-national", placeholder: "(11) 99999-9999" })}
-                          {campo("cpf", "CPF", { inputMode: "numeric", placeholder: "000.000.000-00" })}
                         </div>
                       </Bloco>
 
@@ -313,6 +329,7 @@ export function CheckoutConsultoria({ id }: { id: ProdutoId }) {
                       </div>
 
                       <Bloco numero="2" titulo="Pagamento">
+                        <div className="mb-5">{campo("cpf", "CPF de quem paga", { inputMode: "numeric", autoComplete: "off", placeholder: "000.000.000-00" })}</div>
                         <div role="radiogroup" aria-label="Forma de pagamento" className="grid grid-cols-2 gap-3">
                           {(
                             [
