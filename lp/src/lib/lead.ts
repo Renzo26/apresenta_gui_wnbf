@@ -1,4 +1,4 @@
-// Captura de lead antes do WhatsApp (página da Black Friday).
+// Captura de lead antes do WhatsApp (página da Black Friday e página inicial).
 // Os dados vão para POST /api/leads, que grava em paginas.leads (tabela criada pelo Alembic em db/)
 // e envia o Lead à Meta pela API de Conversões.
 import { evento, eventoPersonalizado, idsMeta, novoEventId } from "@/lib/rastreio";
@@ -19,6 +19,10 @@ export type Lead = {
   url?: string;
   /** campo invisível contra robôs: pessoa nunca preenche */
   empresa?: string;
+  /** produto do botão fora da Black (ex.: "Planilhas de treino 2.0"), para os eventos da Meta */
+  produto?: string;
+  /** categoria dos eventos da Meta; sem ela, "Black Friday" */
+  categoria?: string;
 };
 
 export type Campos = Pick<Lead, "nome" | "email" | "telefone">;
@@ -77,7 +81,7 @@ export async function registrarLead(lead: Lead): Promise<boolean> {
 
   const w = window as Window & { dataLayer?: unknown[] };
   w.dataLayer?.push({ event: "generate_lead", plano: lead.plano, origem: lead.origem, campanha: lead.utms.utm_campaign });
-  const dados = { content_name: lead.plano ?? "Consultoria", content_category: "Black Friday", campanha: lead.utms.utm_campaign };
+  const dados = { content_name: lead.plano ?? lead.produto ?? "Consultoria", content_category: lead.categoria ?? "Black Friday", campanha: lead.utms.utm_campaign };
   eventoPersonalizado("FormularioEnviado", dados, `${eventId}-form`);
   evento("Lead", dados, eventId);
   return true;

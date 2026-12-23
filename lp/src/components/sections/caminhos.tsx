@@ -5,8 +5,9 @@ import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { BookOpen, Check, ClipboardList } from "lucide-react";
 import { motion } from "motion/react";
-import Image from "next/image";
+import Image, { type StaticImageData } from "next/image";
 import { useRef } from "react";
+import academia from "@/assets/jayme-academia.jpg";
 import treino from "@/assets/jayme-treino.jpg";
 import { Eyebrow } from "@/components/ui/eyebrow";
 import { MagneticButton } from "@/components/ui/magnetic-button";
@@ -105,13 +106,14 @@ export function Caminhos() {
             href={CTA.planilhas}
             botao="Quero as planilhas"
             icone={<ClipboardList className="size-6" strokeWidth={1.4} />}
+            imagem={{ src: academia, alt: "Jayme De Lamadrid na área de treino da academia", pos: "object-[50%_22%]" }}
             className="bg-indigo text-bone lg:col-span-5"
           />
 
           {/* 03 — livro */}
           <Cartao
             numero="03"
-            tag="R$ 49,99"
+            tag="E-book"
             titulo="Meu livro digital"
             texto="O livro digital do Jayme. Garanta o seu direto pelo WhatsApp."
             href={CTA.livro}
@@ -134,6 +136,7 @@ function Cartao({
   href,
   botao,
   icone,
+  imagem,
   className,
   claro = false,
 }: {
@@ -144,6 +147,8 @@ function Cartao({
   href: string;
   botao: string;
   icone: React.ReactNode;
+  /** foto de fundo, coberta por um degradê na cor do cartão para o texto continuar legível */
+  imagem?: { src: StaticImageData; alt: string; pos: string };
   className: string;
   claro?: boolean;
 }) {
@@ -151,8 +156,14 @@ function Cartao({
     <motion.article
       whileHover={{ y: -6 }}
       transition={{ type: "spring", stiffness: 260, damping: 22 }}
-      className={`caminho relative flex min-h-[16.5rem] flex-col justify-between gap-8 rounded-[2rem] p-6 sm:p-8 ${className}`}
+      className={`caminho relative isolate flex flex-col justify-between gap-8 overflow-hidden rounded-[2rem] p-6 sm:p-8 ${imagem ? "min-h-[26rem]" : "min-h-[16.5rem]"} ${className}`}
     >
+      {imagem && (
+        <>
+          <Image src={imagem.src} alt={imagem.alt} fill placeholder="blur" sizes="(min-width: 1024px) 520px, 100vw" className={`-z-20 object-cover ${imagem.pos}`} />
+          <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-t from-indigo via-indigo/80 to-indigo/10" />
+        </>
+      )}
       <div className="flex items-start justify-between">
         <span className={`grid size-12 place-items-center rounded-2xl ${claro ? "bg-night text-bone" : "bg-bone/15"}`}>{icone}</span>
         <span className={`font-serif text-5xl italic ${claro ? "text-night/40" : "text-bone/60"}`}>{numero}</span>

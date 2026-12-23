@@ -5,6 +5,7 @@ import { Footer } from "@/components/sections/footer";
 import { Header } from "@/components/sections/header";
 import { Hero } from "@/components/sections/hero";
 import { Intro } from "@/components/sections/intro";
+import { LeadFormSite } from "@/components/sections/lead-form";
 import { Marquee } from "@/components/sections/marquee";
 import { Metodo } from "@/components/sections/metodo";
 import { Resultados } from "@/components/sections/resultados";
@@ -50,6 +51,7 @@ export default function Home() {
       </main>
       <Footer />
       <StickyCta />
+      <LeadFormSite />
     </>
   );
 }

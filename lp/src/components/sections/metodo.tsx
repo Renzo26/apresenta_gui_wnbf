@@ -3,7 +3,9 @@
 import { useGSAP } from "@gsap/react";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import Image from "next/image";
 import { useRef } from "react";
+import noite from "@/assets/jayme-noite.jpg";
 import { Eyebrow } from "@/components/ui/eyebrow";
 import { MagneticButton } from "@/components/ui/magnetic-button";
 import { SplitReveal } from "@/components/ui/split-reveal";
@@ -59,6 +61,18 @@ export function Metodo() {
               <MagneticButton href={CTA.consultoria} external variant="bronze" className="mt-10">
                 Começar minha avaliação
               </MagneticButton>
+              <figure className="metodo-foto relative mt-12 aspect-[4/5] w-full max-w-[22rem] overflow-hidden rounded-[1.75rem] ring-1 ring-bone/10">
+                <Image
+                  src={noite}
+                  alt="Jayme De Lamadrid sem camisa, segurando a camiseta azul da equipe"
+                  fill
+                  placeholder="blur"
+                  sizes="(min-width: 1024px) 352px, 86vw"
+                  className="object-cover object-[50%_30%]"
+                />
+                <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-night/70 via-transparent to-transparent" />
+                <figcaption className="absolute bottom-4 left-5 font-serif text-2xl italic text-bone/90">Constância diária.</figcaption>
+              </figure>
             </div>
           </div>
 

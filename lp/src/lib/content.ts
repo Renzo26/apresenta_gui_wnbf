@@ -14,7 +14,7 @@ export function whatsappUrl(message: string) {
 export const CTA = {
   consultoria: whatsappUrl("Olá gostaria de saber mais sobre a consultoria"),
   planilhas: whatsappUrl("Gostaria de saber mais sobre as planilhas de treino"),
-  livro: whatsappUrl("Gostaria de adquirir o Ebook do Jayme de R$49,99"),
+  livro: whatsappUrl("Gostaria de adquirir o Ebook do Jayme"),
 };
 
 export const PERFIL = {
