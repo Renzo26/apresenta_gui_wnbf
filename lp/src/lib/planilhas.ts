@@ -60,7 +60,7 @@ export const PRODUTOS_PLANILHAS: (Produto & { id: IdPlanilhas; programas: string
     de: 594,
     ...PARCELAMENTO,
     destaque: "Mais completo",
-    inclui: ["Os 4 programas: feminino e masculino, 3 e 4 dias", ...INCLUI_BASE],
+    inclui: ["Os 4 programas: feminino e masculino, 3 e 4 dias", ...INCLUI_BASE, "2 anos de treino garantidos nesse pacote"],
   },
 ];
 
