@@ -34,7 +34,7 @@ ${FAQ.map((f) => `#### ${f.p}\n\n${f.r}`).join("\n\n")}
 - [Consultoria online para naturais](${siteUrl}/): o que é a consultoria, para quem é, como funciona o método, resultados de alunos e dúvidas frequentes.
 - [Black Friday](${siteUrl}/black): ${DESCONTO_BF}% de desconto em todos os planos da consultoria.
 - [Planilhas Jayme De Lamadrid 2027](${siteUrl}/planilhas): programas de treino feminino e masculino, de 3 e 4 dias, com 6 mesociclos, registro de cargas no portal e PDF para baixar. Pacotes a partir de R$ 197.
-- [Links](${siteUrl}/linktree): consultoria individual, planilhas de treino 2.0 e livro digital.
+- [Links](${siteUrl}/linktree): consultoria individual, planilhas de treino 2027 e livro digital.
 
 ## Black Friday
 

@@ -47,11 +47,11 @@ const CARDS: Card[] = [
   },
   {
     selo: "Treine por conta própria",
-    titulo: ["Planilhas de", "treino 2.0"],
-    texto: "As planilhas de treino do Jayme, na versão 2.0. Chame no WhatsApp para saber como funcionam.",
-    itens: ["Versão 2.0", "Dúvidas pelo WhatsApp"],
-    botao: "Quero as planilhas",
-    href: CTA.planilhas,
+    titulo: ["Planilhas de", "treino 2027"],
+    texto: "Programas feminino e masculino de 3 e 4 dias, com 6 mesociclos e PDF para baixar.",
+    itens: ["Lançamento 50% OFF", "A partir de R$ 197"],
+    botao: "Ver as planilhas",
+    href: CTA.paginaPlanilhas,
     foto: treino,
     alt: "Jayme De Lamadrid em área de treino ao ar livre",
     posicao: "object-[50%_25%]",
@@ -353,8 +353,8 @@ function CardLink({ card: c }: { card: Card }) {
   return (
     <motion.a
       href={c.href}
-      target="_blank"
-      rel="noopener noreferrer"
+      // WhatsApp em nova aba; as páginas do próprio site (/planilhas) na mesma
+      {...(c.href.startsWith("http") ? { target: "_blank", rel: "noopener noreferrer" } : {})}
       whileHover={{ y: -6 }}
       transition={{ type: "spring", stiffness: 300, damping: 26 }}
       className={cn(

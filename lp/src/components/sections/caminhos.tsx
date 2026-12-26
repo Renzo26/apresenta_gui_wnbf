@@ -101,10 +101,11 @@ export function Caminhos() {
           <Cartao
             numero="02"
             tag="Treine por conta própria"
-            titulo="Planilhas de treino 2.0"
-            texto="As planilhas de treino do Jayme, na versão 2.0. Chame no WhatsApp para saber como funcionam."
-            href={CTA.planilhas}
-            botao="Quero as planilhas"
+            titulo="Planilhas de treino 2027"
+            texto="Programas feminino e masculino de 3 e 4 dias, com 6 mesociclos, registro das cargas no portal e PDF para baixar."
+            href={CTA.paginaPlanilhas}
+            externo={false}
+            botao="Ver as planilhas"
             icone={<ClipboardList className="size-6" strokeWidth={1.4} />}
             imagem={{ src: academia, alt: "Jayme De Lamadrid na área de treino da academia", pos: "object-[50%_22%]" }}
             className="bg-indigo text-bone lg:col-span-5"
@@ -139,6 +140,7 @@ function Cartao({
   imagem,
   className,
   claro = false,
+  externo = true,
 }: {
   numero: string;
   tag: string;
@@ -151,6 +153,8 @@ function Cartao({
   imagem?: { src: StaticImageData; alt: string; pos: string };
   className: string;
   claro?: boolean;
+  /** link para fora do site (WhatsApp): abre em nova aba */
+  externo?: boolean;
 }) {
   return (
     <motion.article
@@ -172,7 +176,7 @@ function Cartao({
         <span className={`text-[0.65rem] font-extrabold uppercase tracking-[0.2em] ${claro ? "text-bronze-deep" : "text-bronze"}`}>{tag}</span>
         <h3 className="mt-2 font-display text-[clamp(2rem,3.4vw,2.9rem)] uppercase leading-[0.95]">{titulo}</h3>
         <p className={`mt-2 max-w-sm text-sm leading-relaxed ${claro ? "text-ink/65" : "text-bone/75"}`}>{texto}</p>
-        <MagneticButton href={href} external variant={claro ? "indigo" : "light"} className="mt-6 w-full sm:w-auto">
+        <MagneticButton href={href} external={externo} variant={claro ? "indigo" : "light"} className="mt-6 w-full sm:w-auto">
           {botao}
         </MagneticButton>
       </div>

@@ -14,7 +14,7 @@ const VAZIO: Campos = { nome: "", email: "", telefone: "" };
 
 /** Produto do botão, pelo link do WhatsApp (os três destinos de lib/content). */
 function produtoDoLink(href: string) {
-  if (href === CTA.planilhas) return "Planilhas de treino 2.0";
+  if (href === CTA.planilhas) return "Planilhas de treino 2027";
   if (href === CTA.livro) return "Livro digital";
   return "Consultoria";
 }

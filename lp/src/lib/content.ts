@@ -14,6 +14,8 @@ export function whatsappUrl(message: string) {
 export const CTA = {
   consultoria: whatsappUrl("Olá gostaria de saber mais sobre a consultoria"),
   planilhas: whatsappUrl("Gostaria de saber mais sobre as planilhas de treino"),
+  /** página de venda das planilhas (checkout no próprio site): é para onde vão os botões "planilhas" da página inicial e do linktree */
+  paginaPlanilhas: "/planilhas",
   livro: whatsappUrl("Gostaria de adquirir o Ebook do Jayme"),
 };
 

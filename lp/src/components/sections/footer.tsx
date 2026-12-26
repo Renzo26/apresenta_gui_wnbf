@@ -48,8 +48,8 @@ export function Footer() {
               <MagneticButton href={CTA.consultoria} external variant="light" className="w-full lg:w-80">
                 Consultoria individual
               </MagneticButton>
-              <MagneticButton href={CTA.planilhas} external variant="outline-light" className="w-full lg:w-80">
-                Planilhas de treino 2.0
+              <MagneticButton href={CTA.paginaPlanilhas} variant="outline-light" className="w-full lg:w-80">
+                Planilhas de treino 2027
               </MagneticButton>
               <MagneticButton href={CTA.livro} external variant="outline-light" className="w-full lg:w-80">
                 Meu livro digital

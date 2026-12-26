@@ -19,7 +19,7 @@ export type Lead = {
   url?: string;
   /** campo invisível contra robôs: pessoa nunca preenche */
   empresa?: string;
-  /** produto do botão fora da Black (ex.: "Planilhas de treino 2.0"), para os eventos da Meta */
+  /** produto do botão fora da Black (ex.: "Planilhas de treino 2027"), para os eventos da Meta */
   produto?: string;
   /** categoria dos eventos da Meta; sem ela, "Black Friday" */
   categoria?: string;
