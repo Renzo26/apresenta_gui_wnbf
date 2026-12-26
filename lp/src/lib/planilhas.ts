@@ -33,7 +33,7 @@ export const PRODUTOS_PLANILHAS: (Produto & { id: IdPlanilhas; programas: string
     preco: 197,
     de: 394,
     ...PARCELAMENTO,
-    inclui: ["Programas Masculino 3 dias e 4 dias", ...INCLUI_BASE],
+    inclui: ["Programas Masculino 3 dias e 4 dias", ...INCLUI_BASE, "2 anos de treino garantidos nesse pacote"],
   },
   {
     id: "planilhas-mulheres",
@@ -46,7 +46,7 @@ export const PRODUTOS_PLANILHAS: (Produto & { id: IdPlanilhas; programas: string
     preco: 197,
     de: 394,
     ...PARCELAMENTO,
-    inclui: ["Programas Feminino 3 dias e 4 dias", ...INCLUI_BASE],
+    inclui: ["Programas Feminino 3 dias e 4 dias", ...INCLUI_BASE, "2 anos de treino garantidos nesse pacote"],
   },
   {
     id: "planilhas-completo",
@@ -78,7 +78,7 @@ export const ACESSO_PLANILHAS = {
 export const GARANTIA_PLANILHAS = {
   titulo: "7 dias de garantia",
   texto:
-    "Comprou e não era o que você esperava? Você tem 7 dias a partir da compra para desistir e receber 100% do valor de volta, sem precisar explicar o motivo. É só chamar a equipe no WhatsApp.",
+    "Comprou e algo que foi prometido não foi entregue? Você tem 7 dias a partir da compra para desistir e receber 100% do valor de volta. É só chamar a equipe no WhatsApp.",
 };
 
 /** O que tem dentro de cada programa (os números saem das planilhas da área de membros). */
