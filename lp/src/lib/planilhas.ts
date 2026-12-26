@@ -5,7 +5,7 @@
 // Este arquivo só importa TIPOS de consultoria.ts (que importa os pacotes daqui): sem import circular em tempo de execução.
 import type { Produto } from "@/lib/consultoria";
 
-export type IdPlanilhas = "planilhas-homens" | "planilhas-mulheres" | "planilhas-completo";
+export type IdPlanilhas = "planilhas-homens" | "planilhas-mulheres" | "planilhas-completo" | "planilhas-teste";
 
 /** Lançamento: 50% OFF ("de" = preço cheio). 2x sem juros, até 10x com 1,5% de juros ao mês. */
 const PARCELAMENTO = { semJuros: 2, maxParcelas: 10, juros: 0.015 } as const;
@@ -63,6 +63,25 @@ export const PRODUTOS_PLANILHAS: (Produto & { id: IdPlanilhas; programas: string
     inclui: ["Os 4 programas: feminino e masculino, 3 e 4 dias", ...INCLUI_BASE, "2 anos de treino garantidos nesse pacote"],
   },
 ];
+
+/**
+ * TEMPORÁRIO: compra de teste de R$ 1 (/checkout/planilhas-teste) para testar o fluxo de ponta a ponta.
+ * Não aparece na página. Libera os 4 programas por 7 dias. Fora do Pixel e da API de Conversões da Meta.
+ * Apagar depois do teste (aqui e em PACOTES_PLANILHAS da área de membros).
+ */
+export const PRODUTO_TESTE: Produto & { id: IdPlanilhas } = {
+  id: "planilhas-teste",
+  linha: "planilhas",
+  nome: "Teste",
+  subtitulo: "Compra de teste: libera os 4 programas por 7 dias",
+  meses: 0,
+  pessoas: 1,
+  preco: 1,
+  semJuros: 1,
+  maxParcelas: 1,
+  teste: true,
+  inclui: ["Os 4 programas: feminino e masculino, 3 e 4 dias", "7 dias de acesso ao portal (teste)"],
+};
 
 export const PARCELAS_SEM_JUROS_PLANILHAS = PARCELAMENTO.semJuros;
 export const MAX_PARCELAS_PLANILHAS = PARCELAMENTO.maxParcelas;

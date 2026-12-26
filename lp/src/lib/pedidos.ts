@@ -43,7 +43,7 @@ export async function confirmarPagamento(id: string) {
   console.info("[pedidos] pago", p.id, p.produto, p.forma, p.valor);
   after(async () => {
     await Promise.all([
-      enviarCompraMeta({
+      produtoPorId(p.produto)?.teste ? null : enviarCompraMeta({
         pedido: p.id,
         valor: Number(p.valor),
         produto: nomeVenda({ nome: p.produto_nome, linha: linhaDo(p.produto) }),

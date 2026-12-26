@@ -45,9 +45,9 @@ function textosDe(p: Produto) {
       subtitulo: p.subtitulo ?? "",
       inclui: p.inclui ?? [],
       pix: "O acesso à área de membros é liberado assim que o pagamento cai, em segundos.",
-      aceite: `Li e aceito os termos de uso e a política de privacidade. Sei que o acesso ao portal vale ${p.meses} meses e que os PDFs que eu baixar são meus para sempre.`,
+      aceite: `Li e aceito os termos de uso e a política de privacidade. Sei que o acesso ao portal vale ${p.teste ? "7 dias" : `${p.meses} meses`} e que os PDFs que eu baixar são meus para sempre.`,
       garantia: GARANTIA_PLANILHAS,
-      nota: ACESSO_PLANILHAS.titulo,
+      nota: p.teste ? null : ACESSO_PLANILHAS.titulo,
     };
   return {
     titulo: "Consultoria",
@@ -639,6 +639,7 @@ function Confirmacao({ feito, produto, email, aoVoltar }: { feito: Feito; produt
   useEffect(() => {
     if (status !== "PAGO" || contou.current) return;
     contou.current = true;
+    if (produto.teste) return;
     evento("Purchase", { value: feito.total, currency: "BRL", content_name: nomeVenda(produto) }, feito.pedido);
   }, [status, feito, produto]);
 

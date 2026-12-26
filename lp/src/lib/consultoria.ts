@@ -4,7 +4,7 @@
 // (nunca confia no valor do navegador) e cria a cobrança. O webhook /api/webhooks/asaas confirma o pagamento.
 import { INCLUSO_BF } from "@/lib/black-friday";
 import { PERFIL, whatsappUrl } from "@/lib/content";
-import { PRODUTOS_PLANILHAS, type IdPlanilhas } from "@/lib/planilhas";
+import { PRODUTOS_PLANILHAS, PRODUTO_TESTE, type IdPlanilhas } from "@/lib/planilhas";
 
 export type ProdutoId = "trimestral" | "semestral" | "anual" | "semestral-casal" | "anual-casal" | IdPlanilhas;
 
@@ -35,6 +35,8 @@ export type Produto = {
   inclui?: string[];
   /** linha embaixo do nome no checkout (sem o campo: "N meses de acompanhamento") */
   subtitulo?: string;
+  /** compra de teste: fica fora do Pixel e da API de Conversões da Meta */
+  teste?: true;
 };
 
 export const PARCELAS_SEM_JUROS = 3;
@@ -86,7 +88,7 @@ export const PRODUTOS: Produto[] = [
 ];
 
 /** Tudo o que o checkout /checkout/<id> vende: os planos da consultoria e os pacotes de planilhas. */
-export const PRODUTOS_CHECKOUT: Produto[] = [...PRODUTOS, ...PRODUTOS_PLANILHAS];
+export const PRODUTOS_CHECKOUT: Produto[] = [...PRODUTOS, ...PRODUTOS_PLANILHAS, PRODUTO_TESTE];
 export const produtoPorId = (id: string | null | undefined) => PRODUTOS_CHECKOUT.find((p) => p.id === id);
 /** "Consultoria Anual" / "Planilhas Pacote Homens": nome na cobrança, no Pixel e no aviso da venda. */
 export const nomeVenda = (p: { nome: string; linha?: string }) => `${p.linha === "planilhas" ? "Planilhas" : "Consultoria"} ${p.nome}`;

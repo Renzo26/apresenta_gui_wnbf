@@ -159,7 +159,7 @@ export async function POST(req: Request) {
 
   const descricao =
     produto.linha === "planilhas"
-      ? `${nomeVenda(produto)} (${produto.meses} meses de portal) · DLM Team`
+      ? `${nomeVenda(produto)} (${produto.teste ? "teste, 7 dias" : `${produto.meses} meses`} de portal) · DLM Team`
       : `${nomeVenda(produto)} (${produto.meses} meses${casal ? ", 2 pessoas" : ""}) · DLM Team`;
   try {
     const cliente = await criarCliente({
