@@ -6,7 +6,7 @@ import { ArrowRight, Lock, Users, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent, type InputHTMLAttributes } from "react";
 import { lerContato, guardarContato, CONTATO_VAZIO, type Contato } from "@/lib/contato-checkout";
-import { produtoPorId, reais, salvarDados, valorParcela, type Produto } from "@/lib/consultoria";
+import { nomeVenda, produtoPorId, reais, salvarDados, valorParcela, type Produto } from "@/lib/consultoria";
 import { mascaraTelefone, validar } from "@/lib/lead";
 import { eventoPersonalizado, idsMeta, origem } from "@/lib/rastreio";
 import { cn } from "@/lib/utils";
@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils";
 type Erros = Partial<Record<keyof Contato | "geral", string>>;
 
 /**
- * Popup antes do checkout da consultoria. Escuta os cliques nos links /checkout/<plano> da página,
+ * Popup antes do checkout (consultoria e planilhas). Escuta os cliques nos links /checkout/<plano> da página,
  * segura o clique e pede nome, e-mail e WhatsApp (e a pessoa 2 nos planos em casal).
  * "Continuar" grava em /api/checkout/dados (o mesmo registro da etapa 1 do checkout, que o painel lê
  * como checkout abandonado) e abre o checkout já preenchido, direto na forma de pagamento.
@@ -42,7 +42,7 @@ export function ConFormCheckout() {
       if (salvo) setC((x) => (x.nome ? x : { ...CONTATO_VAZIO, ...salvo.contato }));
       eventoPersonalizado("AbrirFormulario", {
         botao: (a.textContent?.trim().replace(/\s+/g, " ") || "Checkout").slice(0, 80),
-        content_name: `Consultoria ${p.nome}`,
+        content_name: nomeVenda(p),
         campanha: origem().utm_campaign,
       });
       setErros({});
@@ -191,7 +191,7 @@ export function ConFormCheckout() {
             </button>
 
             <p className="text-[0.65rem] font-bold uppercase tracking-[0.24em] text-ouro">
-              Consultoria {produto.nome}
+              {nomeVenda(produto)}
               {casal ? " · 2 pessoas" : ""}
             </p>
             <h2 id="fc-titulo" className="mt-2 pr-8 font-display text-[2.2rem] uppercase leading-[0.95]">
@@ -232,7 +232,7 @@ export function ConFormCheckout() {
                 {!enviando && <ArrowRight className="size-4" aria-hidden />}
               </button>
               <p className="flex items-center justify-center gap-1.5 text-center text-[0.7rem] text-bone/45">
-                <Lock className="size-3" aria-hidden /> Seus dados são usados só para a sua consultoria.
+                <Lock className="size-3" aria-hidden /> Seus dados são usados só para {produto.linha === "planilhas" ? "liberar o seu acesso" : "a sua consultoria"}.
               </p>
             </form>
           </motion.div>

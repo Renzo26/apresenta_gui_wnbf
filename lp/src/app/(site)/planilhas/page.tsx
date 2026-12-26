@@ -1,13 +1,45 @@
-import type { Metadata } from "next";
-import { Planilhas } from "@/components/planilhas";
+import type { Metadata, Viewport } from "next";
+import { PaginaPlanilhas } from "@/components/planilhas/pagina";
+import { PERFIL } from "@/lib/content";
+import { FAQ_PLANILHAS, PRODUTOS_PLANILHAS, RESUMO_PLANILHAS } from "@/lib/planilhas";
+
+// Página de venda das Planilhas Jayme De Lamadrid 2027 (3 pacotes). Os botões levam ao checkout interno /checkout/<id>.
+
+export const viewport: Viewport = { themeColor: "#0b0b0a" };
 
 export const metadata: Metadata = {
-  title: { absolute: "Treinos Essenciais 2.0 | Planilhas de treino do Jayme De Lamadrid" },
-  description:
-    "Treinos prontos criados pelo Jayme De Lamadrid para naturais: periodização de 1 ano em cada treino, aulas, PDFs e vídeos de execução. Garantia de 7 dias.",
+  title: { absolute: `Planilhas Jayme De Lamadrid 2027 | Programas de treino para naturais` },
+  description: RESUMO_PLANILHAS,
   alternates: { canonical: "/planilhas" },
+  openGraph: { type: "website", locale: "pt_BR", url: "/planilhas", title: "Planilhas Jayme De Lamadrid 2027", description: RESUMO_PLANILHAS },
 };
 
-export default function Page() {
-  return <Planilhas />;
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Product",
+      name: "Planilhas Jayme De Lamadrid 2027",
+      description: RESUMO_PLANILHAS,
+      brand: { "@type": "Brand", name: PERFIL.marca },
+      offers: PRODUTOS_PLANILHAS.map((p) => ({
+        "@type": "Offer",
+        name: p.nome,
+        price: p.preco.toFixed(2),
+        priceCurrency: "BRL",
+        availability: "https://schema.org/InStock",
+        url: `/checkout/${p.id}`,
+      })),
+    },
+    { "@type": "FAQPage", mainEntity: FAQ_PLANILHAS.map((f) => ({ "@type": "Question", name: f.p, acceptedAnswer: { "@type": "Answer", text: f.r } })) },
+  ],
+};
+
+export default function Planilhas() {
+  return (
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <PaginaPlanilhas />
+    </>
+  );
 }

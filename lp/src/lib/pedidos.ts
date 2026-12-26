@@ -1,6 +1,7 @@
-// Pedidos do checkout da consultoria (tabela paginas.pedidos). SÓ NO SERVIDOR.
+// Pedidos do checkout da consultoria e das planilhas (tabela paginas.pedidos). SÓ NO SERVIDOR.
 import { after } from "next/server";
 import { SCHEMA, db } from "@/lib/db";
+import { nomeVenda, produtoPorId } from "@/lib/consultoria";
 import { enviarCompraMeta } from "@/lib/meta-capi";
 
 export type LinhaPedido = {
@@ -45,7 +46,7 @@ export async function confirmarPagamento(id: string) {
       enviarCompraMeta({
         pedido: p.id,
         valor: Number(p.valor),
-        produto: `Consultoria ${p.produto_nome}`,
+        produto: nomeVenda({ nome: p.produto_nome, linha: linhaDo(p.produto) }),
         nome: p.nome,
         email: p.email,
         telefone: p.telefone,
@@ -61,6 +62,9 @@ export async function confirmarPagamento(id: string) {
   });
   return true;
 }
+
+/** "planilhas" para os pacotes de planilhas, "consultoria" para o resto (inclusive venda manual com id antigo). */
+const linhaDo = (produto: string) => produtoPorId(produto)?.linha ?? "consultoria";
 
 /** Muda o status de um pedido que ainda não foi pago (Pix vencido, cobrança apagada) ou de um pago que foi estornado. */
 export async function mudarStatus(id: string, status: string, { mesmoPago = false } = {}) {
@@ -82,6 +86,8 @@ async function avisarVenda(p: LinhaPedido) {
       headers: { "Content-Type": "application/json", "x-dlm-token": process.env.PEDIDO_PAGO_WEBHOOK_TOKEN ?? "" },
       body: JSON.stringify({
         evento: "pedido_pago",
+        // "consultoria" ou "planilhas": o fluxo do n8n usa para escolher a mensagem de boas-vindas
+        linha: linhaDo(p.produto),
         pedido: p.id,
         produto: p.produto,
         plano: p.produto_nome,

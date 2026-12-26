@@ -1,4 +1,4 @@
-// Checkout da consultoria: cria o pedido e a cobrança no Asaas (Pix ou cartão).
+// Checkout da consultoria e das planilhas: cria o pedido e a cobrança no Asaas (Pix ou cartão).
 // Regras (as mesmas do checkout do WNBF):
 // - o preço vem do servidor (src/lib/consultoria.ts), nunca do navegador;
 // - o pedido é gravado ANTES de chamar o Asaas (fica o registro mesmo se o Asaas falhar);
@@ -7,7 +7,7 @@
 // - o CPF e o cartão não são gravados: vão só para o Asaas.
 import { SCHEMA, db } from "@/lib/db";
 import { ErroAsaas, EM_ANDAMENTO, PAGOS, asaasConfigurado, cobrarCartao, cobrarPix, criarCliente, qrPix } from "@/lib/asaas";
-import { bandeira, cartaoValido, cpfValido, produtoPorId, totalCartao, validadeOk, type Pedido, type Pix } from "@/lib/consultoria";
+import { bandeira, cartaoValido, cpfValido, nomeVenda, produtoPorId, totalCartao, validadeOk, type Pedido, type Pix } from "@/lib/consultoria";
 import { validar } from "@/lib/lead";
 import { confirmarPagamento, type LinhaPedido } from "@/lib/pedidos";
 
@@ -157,7 +157,10 @@ export async function POST(req: Request) {
     return erro("Não foi possível registrar o pedido. Tente de novo.", 500);
   }
 
-  const descricao = `Consultoria ${produto.nome} (${produto.meses} meses${casal ? ", 2 pessoas" : ""}) · DLM Team`;
+  const descricao =
+    produto.linha === "planilhas"
+      ? `${nomeVenda(produto)} (${produto.meses} meses de portal) · DLM Team`
+      : `${nomeVenda(produto)} (${produto.meses} meses${casal ? ", 2 pessoas" : ""}) · DLM Team`;
   try {
     const cliente = await criarCliente({
       nome,

@@ -4,8 +4,9 @@
 // (nunca confia no valor do navegador) e cria a cobrança. O webhook /api/webhooks/asaas confirma o pagamento.
 import { INCLUSO_BF } from "@/lib/black-friday";
 import { PERFIL, whatsappUrl } from "@/lib/content";
+import { PRODUTOS_PLANILHAS, type IdPlanilhas } from "@/lib/planilhas";
 
-export type ProdutoId = "trimestral" | "semestral" | "anual" | "semestral-casal" | "anual-casal";
+export type ProdutoId = "trimestral" | "semestral" | "anual" | "semestral-casal" | "anual-casal" | IdPlanilhas;
 
 export type Produto = {
   /** vai na URL do checkout: /checkout/<id> */
@@ -26,6 +27,14 @@ export type Produto = {
   exclusivo?: string;
   /** preço ainda não confirmado pelo cliente: a página fica fora do Google enquanto houver algum */
   provisorio?: boolean;
+  /** "planilhas" = pacote de planilhas (página /planilhas); sem o campo = plano da consultoria */
+  linha?: "planilhas";
+  /** juros ao mês acima de `semJuros`; sem o campo vale JUROS_AO_MES */
+  juros?: number;
+  /** o que aparece no resumo do checkout (sem o campo: os itens da consultoria) */
+  inclui?: string[];
+  /** linha embaixo do nome no checkout (sem o campo: "N meses de acompanhamento") */
+  subtitulo?: string;
 };
 
 export const PARCELAS_SEM_JUROS = 3;
@@ -76,7 +85,11 @@ export const PRODUTOS: Produto[] = [
   },
 ];
 
-export const produtoPorId = (id: string | null | undefined) => PRODUTOS.find((p) => p.id === id);
+/** Tudo o que o checkout /checkout/<id> vende: os planos da consultoria e os pacotes de planilhas. */
+export const PRODUTOS_CHECKOUT: Produto[] = [...PRODUTOS, ...PRODUTOS_PLANILHAS];
+export const produtoPorId = (id: string | null | undefined) => PRODUTOS_CHECKOUT.find((p) => p.id === id);
+/** "Consultoria Anual" / "Planilhas Pacote Homens": nome na cobrança, no Pixel e no aviso da venda. */
+export const nomeVenda = (p: { nome: string; linha?: string }) => `${p.linha === "planilhas" ? "Planilhas" : "Consultoria"} ${p.nome}`;
 export const linkCheckout = (p: Produto) => `/checkout/${p.id}`;
 export const temPrecoProvisorio = PRODUTOS.some((p) => p.provisorio);
 
@@ -94,7 +107,7 @@ const centavos = (v: number) => Math.round(v * 100) / 100;
 /** Valor de cada parcela no cartão em `n` vezes: divisão simples até `semJuros`, tabela Price acima disso. */
 export function valorParcela(p: Produto, n: number) {
   if (n <= p.semJuros) return centavos(p.preco / n);
-  const i = JUROS_AO_MES;
+  const i = p.juros ?? JUROS_AO_MES;
   return centavos((p.preco * i) / (1 - (1 + i) ** -n));
 }
 /** Total cobrado no cartão em `n` vezes (é o mesmo cálculo no navegador e no servidor). */

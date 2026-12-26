@@ -14,6 +14,7 @@ import {
   mascaraCartao,
   mascaraCpf,
   mascaraValidade,
+  nomeVenda,
   pagar,
   produtoPorId,
   reais,
@@ -22,16 +23,43 @@ import {
   totalCartao,
   validadeOk,
   valorParcela,
+  type Produto,
   type ProdutoId,
   type ResultadoPagamento,
   type StatusPedido,
 } from "@/lib/consultoria";
+import { ACESSO_PLANILHAS, GARANTIA_PLANILHAS } from "@/lib/planilhas";
 import { lerContato } from "@/lib/contato-checkout";
 import { mascaraTelefone } from "@/lib/lead";
 import { codigoCampanha, evento, idsMeta, novoEventId, origem } from "@/lib/rastreio";
 import { cn } from "@/lib/utils";
 
 type Forma = "pix" | "cartao";
+
+/** O que muda na tela entre um plano da consultoria e um pacote de planilhas. */
+function textosDe(p: Produto) {
+  if (p.linha === "planilhas")
+    return {
+      titulo: "Planilhas",
+      voltar: { href: "/planilhas#pacotes", texto: "Ver os pacotes" },
+      subtitulo: p.subtitulo ?? "",
+      inclui: p.inclui ?? [],
+      pix: "O acesso à área de membros é liberado assim que o pagamento cai, em segundos.",
+      aceite: `Li e aceito os termos de uso e a política de privacidade. Sei que o acesso ao portal vale ${p.meses} meses e que os PDFs que eu baixar são meus para sempre.`,
+      garantia: GARANTIA_PLANILHAS,
+      nota: ACESSO_PLANILHAS.titulo,
+    };
+  return {
+    titulo: "Consultoria",
+    voltar: { href: "/consultoria#planos", texto: "Ver os planos" },
+    subtitulo: `${p.meses} meses de acompanhamento${p.pessoas === 2 ? " · 2 pessoas" : ""}`,
+    inclui: [...INCLUSO.map((i) => i.titulo), ...(p.exclusivo ? [p.exclusivo] : [])],
+    pix: "A vaga é confirmada assim que o pagamento cai, em segundos.",
+    aceite: "Li e aceito os termos da consultoria e a política de privacidade. Sei que o acompanhamento começa após a avaliação.",
+    garantia: GARANTIA,
+    nota: null,
+  };
+}
 const VAZIO = { nome: "", email: "", telefone: "", cpf: "", nome2: "", email2: "", telefone2: "", numero: "", titular: "", validade: "", cvv: "", cep: "", numeroEndereco: "" };
 type Campos = typeof VAZIO;
 type Erros = Partial<Record<keyof Campos | "aceite" | "parcelas", string>>;
@@ -62,6 +90,7 @@ const MASCARAS: Partial<Record<keyof Campos, (s: string) => string>> = {
 export function CheckoutConsultoria({ id }: { id: ProdutoId }) {
   const produto = produtoPorId(id)!;
   const casal = produto.pessoas === 2;
+  const tx = textosDe(produto);
 
   const [c, setC] = useState<Campos>(VAZIO);
   const [etapa, setEtapa] = useState<1 | 2>(1);
@@ -83,7 +112,7 @@ export function CheckoutConsultoria({ id }: { id: ProdutoId }) {
     evento("InitiateCheckout", {
       value: produto.preco,
       currency: "BRL",
-      content_name: `Consultoria ${produto.nome}`,
+      content_name: nomeVenda(produto),
       campanha: codigoCampanha(o),
       utm_source: o.utm_source,
       utm_content: o.utm_content,
@@ -101,7 +130,7 @@ export function CheckoutConsultoria({ id }: { id: ProdutoId }) {
     if (salvo.recente && salvo.checkout && salvo.produto === produto.id && completo) {
       setCheckout(salvo.checkout);
       setEtapa(2);
-      evento("AddPaymentInfo", { value: produto.preco, currency: "BRL", content_name: `Consultoria ${produto.nome}` });
+      evento("AddPaymentInfo", { value: produto.preco, currency: "BRL", content_name: nomeVenda(produto) });
     }
   }, [produto, casal]);
   const band = bandeira(c.numero);
@@ -178,7 +207,7 @@ export function CheckoutConsultoria({ id }: { id: ProdutoId }) {
       return;
     }
     setCheckout(r.checkout);
-    evento("AddPaymentInfo", { value: produto.preco, currency: "BRL", content_name: `Consultoria ${produto.nome}` });
+    evento("AddPaymentInfo", { value: produto.preco, currency: "BRL", content_name: nomeVenda(produto) });
     setEtapa(2);
     topo();
   };
@@ -268,8 +297,8 @@ export function CheckoutConsultoria({ id }: { id: ProdutoId }) {
 
         <header className="mx-auto flex max-w-6xl items-center justify-between px-5 py-5 sm:px-10 sm:py-7">
           <Logo />
-          <Link href="/consultoria#planos" className="flex items-center gap-2 text-sm font-semibold text-bone/70 transition-colors hover:text-bone">
-            <ArrowLeft className="size-4" aria-hidden /> Ver os planos
+          <Link href={tx.voltar.href} className="flex items-center gap-2 text-sm font-semibold text-bone/70 transition-colors hover:text-bone">
+            <ArrowLeft className="size-4" aria-hidden /> {tx.voltar.texto}
           </Link>
         </header>
 
@@ -278,13 +307,13 @@ export function CheckoutConsultoria({ id }: { id: ProdutoId }) {
             <span className="h-px w-8 bg-current" /> Checkout seguro
           </p>
           <h1 className="mt-4 font-display text-[clamp(2.6rem,6vw,5rem)] uppercase leading-[0.9]">
-            Consultoria <span className="font-serif normal-case italic text-ouro">{produto.nome.toLowerCase()}</span>
+            {tx.titulo} <span className="font-serif normal-case italic text-ouro">{produto.nome.toLowerCase()}</span>
           </h1>
 
           <AnimatePresence mode="wait">
             {feito ? (
               <motion.div key="feito" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="mt-10">
-                <Confirmacao feito={feito} plano={produto.nome} aoVoltar={() => setFeito(null)} />
+                <Confirmacao feito={feito} produto={produto} email={c.email.trim()} aoVoltar={() => setFeito(null)} />
               </motion.div>
             ) : (
               <motion.form key="form" onSubmit={enviar} noValidate initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mt-8 grid gap-6 lg:grid-cols-12 lg:items-start">
@@ -363,7 +392,7 @@ export function CheckoutConsultoria({ id }: { id: ProdutoId }) {
                         <AnimatePresence mode="wait" initial={false}>
                           {forma === "pix" ? (
                             <motion.p key="pix" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="mt-5 rounded-2xl bg-bone/[0.04] p-4 text-sm leading-relaxed text-bone/70">
-                              Ao confirmar, aparecem o <strong className="text-bone">QR Code</strong> e o código <strong className="text-bone">copia e cola</strong>. A vaga é confirmada assim que o pagamento cai, em segundos.
+                              Ao confirmar, aparecem o <strong className="text-bone">QR Code</strong> e o código <strong className="text-bone">copia e cola</strong>. {tx.pix}
                             </motion.p>
                           ) : (
                             <motion.div key="cartao" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="mt-5 grid gap-4 sm:grid-cols-2">
@@ -416,12 +445,10 @@ export function CheckoutConsultoria({ id }: { id: ProdutoId }) {
                       {produto.destaque && <span className="shrink-0 whitespace-nowrap rounded-full bg-ouro px-3 py-1 text-[0.6rem] font-extrabold uppercase tracking-[0.12em] text-white">{produto.destaque}</span>}
                     </div>
                     <h2 className="mt-3 font-display text-[2.6rem] uppercase leading-none">{produto.nome}</h2>
-                    <p className="mt-1 font-serif text-xl italic text-ouro">
-                      {produto.meses} meses de acompanhamento{casal ? " · 2 pessoas" : ""}
-                    </p>
+                    <p className="mt-1 font-serif text-xl italic text-ouro">{tx.subtitulo}</p>
 
                     <ul className="mt-5 grid gap-1.5 border-t border-carvao/10 pt-5 text-sm text-carvao/80">
-                      {[...INCLUSO.map((i) => i.titulo), ...(produto.exclusivo ? [produto.exclusivo] : [])].map((t) => (
+                      {tx.inclui.map((t) => (
                         <li key={t} className="flex gap-2.5">
                           <span className="mt-0.5 grid size-4 shrink-0 place-items-center rounded-full bg-ouro text-white">
                             <Check className="size-2.5" strokeWidth={3} />
@@ -430,6 +457,7 @@ export function CheckoutConsultoria({ id }: { id: ProdutoId }) {
                         </li>
                       ))}
                     </ul>
+                    {tx.nota && <p className="mt-4 rounded-xl bg-ouro/10 px-3.5 py-2.5 text-xs font-bold text-carvao">{tx.nota}</p>}
 
                     <dl className="mt-6 space-y-2 border-t border-carvao/10 pt-5 text-sm">
                       {produto.de && (
@@ -482,7 +510,7 @@ export function CheckoutConsultoria({ id }: { id: ProdutoId }) {
                             }}
                             className="mt-0.5 size-4 shrink-0 accent-ouro"
                           />
-                          Li e aceito os termos da consultoria e a política de privacidade. Sei que o acompanhamento começa após a avaliação.
+                          {tx.aceite}
                         </label>
                         {erros.aceite && (
                           <p role="alert" className="mt-2 text-xs font-bold text-red-600">
@@ -522,8 +550,8 @@ export function CheckoutConsultoria({ id }: { id: ProdutoId }) {
                     <div className="mt-5 flex gap-3 rounded-2xl bg-ouro/10 p-4 text-left">
                       <ShieldCheck className="mt-0.5 size-5 shrink-0 text-ouro" aria-hidden />
                       <p className="text-xs leading-relaxed text-carvao/75">
-                        <strong className="block text-sm text-carvao">{GARANTIA.titulo}</strong>
-                        {GARANTIA.texto}
+                        <strong className="block text-sm text-carvao">{tx.garantia.titulo}</strong>
+                        {tx.garantia.texto}
                       </p>
                     </div>
                   </div>
@@ -592,7 +620,9 @@ function Bloco({ numero, titulo, icone, children }: { numero?: string; titulo: s
  * Cartão: aprovado na hora ou em análise (o Asaas confirma depois). Pago → Purchase no Pixel com o id do pedido
  * (o servidor manda o mesmo pela API de Conversões e a Meta conta uma vez só).
  */
-function Confirmacao({ feito, plano, aoVoltar }: { feito: Feito; plano: string; aoVoltar: () => void }) {
+function Confirmacao({ feito, produto, email, aoVoltar }: { feito: Feito; produto: Produto; email: string; aoVoltar: () => void }) {
+  const plano = produto.nome;
+  const planilhas = produto.linha === "planilhas";
   const [status, setStatus] = useState<StatusPedido>(feito.status);
   const [copiado, setCopiado] = useState(false);
   const contou = useRef(false);
@@ -609,8 +639,8 @@ function Confirmacao({ feito, plano, aoVoltar }: { feito: Feito; plano: string; 
   useEffect(() => {
     if (status !== "PAGO" || contou.current) return;
     contou.current = true;
-    evento("Purchase", { value: feito.total, currency: "BRL", content_name: `Consultoria ${plano}` }, feito.pedido);
-  }, [status, feito, plano]);
+    evento("Purchase", { value: feito.total, currency: "BRL", content_name: nomeVenda(produto) }, feito.pedido);
+  }, [status, feito, produto]);
 
   const copiar = async () => {
     if (!feito.pix?.copiaECola) return;
@@ -635,12 +665,14 @@ function Confirmacao({ feito, plano, aoVoltar }: { feito: Feito; plano: string; 
         </h2>
         <p className="mt-4 max-w-lg leading-relaxed text-bone/70">
           {pago
-            ? "Sua vaga está garantida. Em instantes a equipe te chama no WhatsApp para enviar a avaliação e começar o acompanhamento."
+            ? planilhas
+              ? `Seu acesso está garantido. Em alguns minutos chegam no e-mail ${email || "cadastrado"} o login e a senha provisória da área de membros. Confira também a caixa de spam.`
+              : "Sua vaga está garantida. Em instantes a equipe te chama no WhatsApp para enviar a avaliação e começar o acompanhamento."
             : falhou
               ? "Nenhum valor foi cobrado. Volte ao checkout para gerar um novo pagamento ou tente outro cartão."
               : pixAberto
                 ? `Abra o app do seu banco e pague ${reais(feito.total)} pelo QR Code ou pelo código copia e cola. Esta tela confirma sozinha assim que o pagamento cair.`
-                : "O Asaas está analisando o pagamento, o que costuma levar poucos minutos. Esta tela atualiza sozinha e a equipe te chama no WhatsApp assim que for aprovado."}
+                : `O Asaas está analisando o pagamento, o que costuma levar poucos minutos. Esta tela atualiza sozinha e ${planilhas ? "o acesso chega no seu e-mail" : "a equipe te chama no WhatsApp"} assim que for aprovado.`}
         </p>
         {!pago && !falhou && (
           <p className="mt-6 inline-flex items-center gap-2 rounded-full border border-ouro/50 px-3 py-1 text-[0.66rem] font-bold uppercase tracking-[0.14em] text-ouro">

@@ -1,86 +1,137 @@
-// Página de venda dos Treinos Essenciais 2.0 (planilhas). Textos da página anterior em
-// delamadridteam.com/planilhas. Mudou um texto ou link? Mude só aqui.
+// Página /planilhas (venda das Planilhas Jayme De Lamadrid 2027) e os 3 pacotes do checkout /checkout/<id>.
+// Mudou preço, parcelamento ou texto? Mude só aqui: página, checkout e servidor leem deste arquivo.
+// A compra paga libera os programas na área de membros (dlm-area-membros, src/lib/servidor/liberacao.ts):
+//   planilhas-homens → Masculino 3 e 4 dias · planilhas-mulheres → Feminino 3 e 4 dias · planilhas-completo → os 4.
+// Este arquivo só importa TIPOS de consultoria.ts (que importa os pacotes daqui): sem import circular em tempo de execução.
+import type { Produto } from "@/lib/consultoria";
 
-/** Checkout da InfinitePay (mesmo link da página anterior). */
-export const CHECKOUT_PLANILHAS = "https://loja.infinitepay.io/erik-poetini-/ohi6460-treinos-essenciais-20";
+export type IdPlanilhas = "planilhas-homens" | "planilhas-mulheres" | "planilhas-completo";
 
-/** Preço exibido no checkout da InfinitePay (a página anterior não mostrava o valor). */
-export const PRECO_PLANILHAS = "R$ 197,00";
+/** Lançamento: 50% OFF ("de" = preço cheio). 2x sem juros, até 10x com 1,5% de juros ao mês. */
+const PARCELAMENTO = { semJuros: 2, maxParcelas: 10, juros: 0.015 } as const;
 
-export const RECEBE = [
-  { titulo: "Treinos específicos para cada grupo muscular", texto: "Foco total em peito, costas, braços, pernas e ombros: você escolhe qual é seu foco agora." },
-  { titulo: "Aulas ensinando a usar as planilhas", texto: "Aulas passo a passo ensinando a melhor forma de usar cada treino." },
-  { titulo: "Acesso de 1 ano", texto: "Acesso completo por 1 ano, para garantir que você tenha tempo de aplicar cada etapa." },
-  { titulo: "Periodização de 1 ano em cada treino", texto: "9 mesociclos dentro de cada treino, para garantir sua evolução consistente." },
-  { titulo: "PDF explicando cada semana da periodização", texto: "Para acompanhar cada semana da jornada e entender o que você está fazendo." },
-  { titulo: "Vídeos ensinando a execução de cada exercício", texto: "Vídeos ensinando a execução perfeita de cada exercício, para garantir os melhores resultados e evitar lesões." },
+/** Meses de acesso ao portal. Os PDFs baixados ficam com o aluno para sempre. */
+export const MESES_ACESSO_PLANILHAS = 12;
+
+const INCLUI_BASE = [
+  `${MESES_ACESSO_PLANILHAS} meses de acesso ao portal`,
+  "PDF de cada programa para baixar e guardar para sempre",
+  "6 mesociclos de 8 semanas em cada programa",
+  "Registro de carga, repetições e RIR no portal",
+  "Vídeos de execução dos exercícios",
 ];
 
-/** Tabela "O que está incluso": [item, na 1.0, na 2.0]. */
-export const COMPARACAO: [string, boolean, boolean][] = [
-  ["Treinos específicos para cada grupo muscular", true, true],
-  ["Aulas ensinando a usar as planilhas", true, true],
-  ["Acesso de 1 ano", true, true],
-  ["Periodização de 1 ano em cada treino", false, true],
-  ["PDF explicando cada semana da periodização", false, true],
-  ["Vídeos ensinando execução de cada exercício", false, true],
+export const PRODUTOS_PLANILHAS: (Produto & { id: IdPlanilhas; programas: string[] })[] = [
+  {
+    id: "planilhas-homens",
+    linha: "planilhas",
+    nome: "Pacote Homens",
+    subtitulo: "Masculino 3 dias + Masculino 4 dias",
+    programas: ["Masculino 3 dias", "Masculino 4 dias"],
+    meses: MESES_ACESSO_PLANILHAS,
+    pessoas: 1,
+    preco: 197,
+    de: 394,
+    ...PARCELAMENTO,
+    inclui: ["Programas Masculino 3 dias e 4 dias", ...INCLUI_BASE],
+  },
+  {
+    id: "planilhas-mulheres",
+    linha: "planilhas",
+    nome: "Pacote Mulheres",
+    subtitulo: "Feminino 3 dias + Feminino 4 dias",
+    programas: ["Feminino 3 dias", "Feminino 4 dias"],
+    meses: MESES_ACESSO_PLANILHAS,
+    pessoas: 1,
+    preco: 197,
+    de: 394,
+    ...PARCELAMENTO,
+    inclui: ["Programas Feminino 3 dias e 4 dias", ...INCLUI_BASE],
+  },
+  {
+    id: "planilhas-completo",
+    linha: "planilhas",
+    nome: "Todas as planilhas",
+    subtitulo: "Os 4 programas: feminino e masculino",
+    programas: ["Masculino 3 dias", "Masculino 4 dias", "Feminino 3 dias", "Feminino 4 dias"],
+    meses: MESES_ACESSO_PLANILHAS,
+    pessoas: 1,
+    preco: 297,
+    de: 594,
+    ...PARCELAMENTO,
+    destaque: "Mais completo",
+    inclui: ["Os 4 programas: feminino e masculino, 3 e 4 dias", ...INCLUI_BASE],
+  },
 ];
 
-export const MENTOR = [
-  "Top 5 no WNBF Worlds, o maior campeonato mundial de fisiculturismo natural.",
-  "Embaixador da WNBF no Brasil, representando o esporte natural no país.",
-  "Treinador de atletas e influenciadores, como Bruno Macedo, Alisson Alves, Gabriel Arones e muitos outros.",
-  "Autor do livro “A Musculação para Naturais”, considerado a bíblia para quem quer crescer de forma 100% natural.",
-  "Certificado pelo Registro Europeu de Personal Trainers (EREPS), uma das certificações mais respeitadas do mundo.",
+export const PARCELAS_SEM_JUROS_PLANILHAS = PARCELAMENTO.semJuros;
+export const MAX_PARCELAS_PLANILHAS = PARCELAMENTO.maxParcelas;
+/** "1,5%" */
+export const JUROS_PLANILHAS_TEXTO = `${(PARCELAMENTO.juros * 100).toLocaleString("pt-BR")}%`;
+
+export const ACESSO_PLANILHAS = {
+  titulo: `${MESES_ACESSO_PLANILHAS} meses de portal. O PDF é seu para sempre.`,
+  texto: `Você treina pelo portal por ${MESES_ACESSO_PLANILHAS} meses, com o treino do dia e o registro de cada série. E pode baixar o PDF de cada programa do seu pacote: o arquivo baixado é seu para sempre, mesmo depois que o acesso ao portal acabar.`,
+};
+
+/** Garantia das planilhas: 7 dias contados da compra (direito de arrependimento do art. 49 do CDC). */
+export const GARANTIA_PLANILHAS = {
+  titulo: "7 dias de garantia",
+  texto:
+    "Comprou e não era o que você esperava? Você tem 7 dias a partir da compra para desistir e receber 100% do valor de volta, sem precisar explicar o motivo. É só chamar a equipe no WhatsApp.",
+};
+
+/** O que tem dentro de cada programa (os números saem das planilhas da área de membros). */
+export const DENTRO_DO_PROGRAMA = [
+  { numero: "6", titulo: "mesociclos", texto: "Cada mesociclo tem 8 semanas: são pelo menos 48 semanas de treino planejado, com progressão de um bloco para o outro." },
+  { numero: "41", titulo: "exercícios", texto: "Com alternativas para trocar quando a academia estiver cheia ou faltar o aparelho, e vídeos da execução direto no programa." },
+  { numero: "3 ou 4", titulo: "treinos por semana", texto: "Escolha o programa que cabe na sua rotina: 3 dias ou 4 dias por semana." },
+];
+
+export const COMO_FUNCIONA = [
+  { titulo: "Treino do dia no portal", texto: "Abra o programa no celular, na academia, e veja os exercícios, as séries e as faixas de repetição de cada semana." },
+  { titulo: "Registro de cada série", texto: "Anote carga, repetições e RIR. Na semana seguinte você sabe exatamente o que precisa superar." },
+  { titulo: "Regras de progressão", texto: "Top set e back-offs, quando subir a carga e o que fazer ao fim de cada mesociclo: está tudo explicado." },
+  { titulo: "PDF para baixar", texto: "Cada programa também vem em PDF, com os links dos vídeos. Baixou, é seu para sempre." },
 ];
 
 export const FAQ_PLANILHAS = [
   {
-    p: "Como vou ter acesso aos treinos?",
-    r: "Assim que o pagamento for confirmado, você receberá o acesso completo aos Treinos Essenciais 2.0 diretamente no seu e-mail. O conteúdo estará disponível na nossa própria plataforma, onde você poderá acessar todos os treinos, materiais e aulas de forma prática e organizada, para começar a treinar imediatamente.",
+    p: "Quanto custam as planilhas?",
+    r: `${PRODUTOS_PLANILHAS.map((p) => `${p.nome} (${p.subtitulo}): R$ ${p.preco},00`).join(". ")}. É o preço de lançamento, com 50% de desconto.`,
   },
   {
-    p: "O que são os Treinos Essenciais 2.0?",
-    r: "Os Treinos Essenciais 2.0 são um sistema de treino completo e estruturado, desenvolvido pelo Jayme, visando te levar do iniciante ao avançado de forma fácil e eficiente, respeitando o seu corpo natural. Com treinos prontos, materiais exclusivos e acompanhamento contínuo, o 2.0 é ideal para quem quer resultados reais, sem complicação.",
+    p: "Posso parcelar?",
+    r: `Sim. No cartão, em até ${PARCELAMENTO.semJuros}x sem juros, ou em até ${PARCELAMENTO.maxParcelas}x com juros de ${JUROS_PLANILHAS_TEXTO} ao mês. No Pix o pagamento é à vista.`,
   },
   {
-    p: "Funciona para mulheres?",
-    r: "Sim! Os Treinos Essenciais 2.0 são para qualquer pessoa, independentemente do sexo. O método foi criado para quem quer resultados, seja homem ou mulher, treinando de forma inteligente e eficaz, com foco em resultados sustentáveis. A abordagem é a mesma para todos, sem distinção!",
+    p: "Por quanto tempo tenho acesso?",
+    r: ACESSO_PLANILHAS.texto,
   },
   {
-    p: "Funciona para quem nunca treinou?",
-    r: "Com certeza! Se você é iniciante, o Treinos Essenciais 2.0 vai te dar tudo o que você precisa para começar com o pé direito. Você vai pular as etapas erradas e já começar treinando de maneira eficiente, vendo resultados acima da média. O plano é estruturado para garantir que até quem nunca treinou antes consiga evoluir rapidamente.",
+    p: "Como recebo o acesso?",
+    r: "Assim que o pagamento é confirmado, você recebe no e-mail o login e uma senha provisória da área de membros. No primeiro acesso você cria a sua senha e já pode treinar.",
   },
   {
-    p: "E se eu já treino há anos? Vai funcionar para mim?",
-    r: "Absolutamente! O Treinos Essenciais 2.0 foi desenvolvido tanto para iniciantes quanto para avançados. Eu, Jayme, treino há anos e uso os mesmos conceitos que compartilho com você todos os dias. Não importa o seu nível, você sempre vai evoluir com o nosso sistema. Os conceitos de periodização e progressão vão te levar a um novo nível!",
+    p: "Qual a diferença entre 3 e 4 dias?",
+    r: "É quantas vezes você treina por semana. Os dois seguem a mesma estrutura de 6 mesociclos; muda a divisão dos treinos na semana. Cada pacote já traz os dois, então você pode trocar quando a rotina mudar.",
   },
   {
-    p: "Já tentei de tudo, por que isso vai funcionar para mim?",
-    r: "Eu entendo completamente sua frustração. Eu também já passei por isso – parecia que eu fazia tudo certo e não via resultados. O que diferencia o Treinos Essenciais 2.0 é que não seguimos mais dicas genéricas, mas sim um método comprovado, testado em mim e em milhares de alunos. Não é sobre “fazer mais”, é sobre fazer certo, com um planejamento que funciona para naturais como você.",
+    p: "Funciona para quem está começando?",
+    r: "Sim. Os exercícios vêm com vídeos da execução e alternativas, e as regras de progressão dizem quando subir a carga. Quem já treina há anos usa as mesmas regras para continuar evoluindo.",
   },
   {
-    p: "E se eu não gostar ou não funcionar?",
-    r: "Nós oferecemos uma garantia de 7 dias: se você não ficar satisfeito com os Treinos Essenciais 2.0, basta nos avisar dentro desse período e devolvemos seu dinheiro sem complicação. O seu risco é zero. Confio tanto no que oferecemos que estou disposto a assumir o risco por você. É simples assim.",
+    p: "Comprei um pacote e quero o outro depois. Posso?",
+    r: "Pode. Dentro da área de membros, os programas que você ainda não tem aparecem com um cadeado e um botão para comprar.",
   },
   {
-    p: "Não tenho muito tempo, ainda assim posso fazer?",
-    r: "Sim! O ‘Treinos Essenciais 2.0’ foi criado para pessoas ocupadas como você. Você não precisa passar horas na academia para ver resultados. Com treinos planejados de forma inteligente, você vai treinar de 2 a 4 vezes por semana e ainda assim verá resultados incríveis. Menos tempo, mais resultados.",
+    p: "E se eu me arrepender da compra?",
+    r: GARANTIA_PLANILHAS.texto,
   },
   {
-    p: "Tenho algumas dores, posso começar assim mesmo?",
-    r: "Se você tem dores fortes e constantes, sempre recomendamos consultar um médico antes de começar qualquer tipo de exercício. No entanto, se você tem dores esporádicas ou leves, o que você provavelmente está sentindo é resultado de um planejamento ruim. Com os Treinos Essenciais 2.0, você aprenderá a corrigir esse problema e a treinar da maneira certa, evitando lesões e dores desnecessárias.",
-  },
-  {
-    p: "Por que devo investir agora?",
-    r: "O preço está com desconto exclusivo, mas essa oferta só vai durar mais 1 dia. Depois disso, o valor pode voltar ao normal. Além disso, o que você gastaria com coisas que não te trazem resultados? Investir em você mesmo é a melhor escolha. Com o Treinos Essenciais 2.0, você vai transformar seu corpo de forma inteligente, sem risco, e com resultados reais. Agora é o momento de aproveitar a oportunidade!",
-  },
-  {
-    p: "E se surgir alguma dúvida durante o processo?",
-    r: "Você nunca estará sozinho. O nosso suporte está disponível para responder suas perguntas e ajudar você ao longo do seu percurso. Caso precise de algum auxílio, basta entrar em contato e nossa equipe estará à disposição para te dar o suporte necessário.",
-  },
-  {
-    p: "Por quanto tempo tenho acesso aos Treinos Essenciais 2.0?",
-    r: "O seu acesso é de 1 ano, o que garante que você tenha tempo suficiente para aprender e aplicar os métodos, ver os resultados e continuar evoluindo. Durante esse período, você terá acesso às melhorias e atualizações do sistema, para garantir que seu treino esteja sempre otimizado.",
+    p: "O pagamento é seguro?",
+    r: "Sim. O pagamento é processado pelo Asaas, instituição de pagamento regulada pelo Banco Central. Os dados do cartão vão direto para eles e não ficam com a gente.",
   },
 ];
+
+export const RESUMO_PLANILHAS = `Planilhas de treino do Jayme De Lamadrid para naturais: programas feminino e masculino de 3 e 4 dias, com 6 mesociclos, registro de cargas no portal e PDF para baixar. A partir de R$ 197.`;
