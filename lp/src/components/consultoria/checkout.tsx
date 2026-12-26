@@ -656,7 +656,7 @@ function Confirmacao({ feito, produto, email, aoVoltar }: { feito: Feito; produt
 
   return (
     <div className="grid gap-8 rounded-[2rem] bg-carvao p-6 ring-1 ring-bone/10 sm:p-10 lg:grid-cols-12 lg:items-center">
-      <div className={pixAberto ? "lg:col-span-7" : "lg:col-span-12"}>
+      <div className={cn("min-w-0", pixAberto ? "lg:col-span-7" : "lg:col-span-12")}>
         <span className={cn("grid size-12 place-items-center rounded-full", pago ? "bg-ouro text-carvao" : "bg-bone/10 text-ouro")}>
           {pago ? <Check className="size-6" strokeWidth={3} aria-hidden /> : <Clock className="size-6" aria-hidden />}
         </span>
@@ -666,14 +666,15 @@ function Confirmacao({ feito, produto, email, aoVoltar }: { feito: Feito; produt
         <p className="mt-4 max-w-lg leading-relaxed text-bone/70">
           {pago
             ? planilhas
-              ? `Seu acesso está garantido. Em alguns minutos chegam no e-mail ${email || "cadastrado"} o login e a senha provisória da área de membros. Confira também a caixa de spam.`
-              : "Sua vaga está garantida. Em instantes a equipe te chama no WhatsApp para enviar a avaliação e começar o acompanhamento."
+              ? `Seu acesso está garantido. O login e a senha da área de membros aparecem aqui embaixo e também vão para o e-mail ${email || "cadastrado"} (confira o spam).`
+              : "Sua vaga está garantida. Em instantes a equipe te chama no WhatsApp para enviar a avaliação e começar o acompanhamento. Seu acesso à área de membros aparece aqui embaixo."
             : falhou
               ? "Nenhum valor foi cobrado. Volte ao checkout para gerar um novo pagamento ou tente outro cartão."
               : pixAberto
                 ? `Abra o app do seu banco e pague ${reais(feito.total)} pelo QR Code ou pelo código copia e cola. Esta tela confirma sozinha assim que o pagamento cair.`
                 : `O Asaas está analisando o pagamento, o que costuma levar poucos minutos. Esta tela atualiza sozinha e ${planilhas ? "o acesso chega no seu e-mail" : "a equipe te chama no WhatsApp"} assim que for aprovado.`}
         </p>
+        {pago && <AcessoAgora pedido={feito.pedido} email={email} />}
         {!pago && !falhou && (
           <p className="mt-6 inline-flex items-center gap-2 rounded-full border border-ouro/50 px-3 py-1 text-[0.66rem] font-bold uppercase tracking-[0.14em] text-ouro">
             <span className="size-1.5 animate-pulse rounded-full bg-ouro" /> Aguardando confirmação
@@ -709,6 +710,110 @@ function Confirmacao({ feito, produto, email, aoVoltar }: { feito: Feito; produt
           )}
         </div>
       )}
+    </div>
+  );
+}
+
+type AcessoNaTela = { estado: "preparando" } | { estado: "pronto"; email: string; senha: string | null } | { estado: "indisponivel" };
+
+const AREA_MEMBROS = "/area-de-membros/entrar";
+const ESPERA_MAX_MS = 3 * 60_000;
+
+/**
+ * Login e senha provisória da área de membros, na hora. A área cria a conta em até 1 minuto depois do pagamento;
+ * esta caixa pergunta a cada 4 s até a conta ficar pronta (no máximo 3 min; depois disso, fica o aviso do e-mail).
+ */
+function AcessoAgora({ pedido, email }: { pedido: string; email: string }) {
+  const [acesso, setAcesso] = useState<AcessoNaTela>({ estado: "preparando" });
+  const [desistiu, setDesistiu] = useState(false);
+
+  useEffect(() => {
+    if (acesso.estado !== "preparando") return;
+    const inicio = Date.now();
+    let parar = false;
+    const perguntar = async () => {
+      try {
+        const r = await fetch(`/api/checkout/${pedido}/acesso`, { cache: "no-store" });
+        const a = (await r.json()) as AcessoNaTela;
+        if (!parar && a.estado !== "preparando") setAcesso(a);
+      } catch {
+        // tenta de novo na próxima
+      }
+      if (!parar && Date.now() - inicio > ESPERA_MAX_MS) setDesistiu(true);
+    };
+    perguntar();
+    const t = setInterval(perguntar, 4000);
+    return () => {
+      parar = true;
+      clearInterval(t);
+    };
+  }, [pedido, acesso.estado]);
+
+  if (acesso.estado === "indisponivel") return null;
+
+  if (acesso.estado === "preparando") {
+    return (
+      <div className="mt-6 max-w-lg rounded-2xl bg-bone/5 p-5 ring-1 ring-bone/10" aria-live="polite">
+        <p className="flex items-center gap-2 text-[0.66rem] font-bold uppercase tracking-[0.14em] text-ouro">
+          <span className="size-1.5 animate-pulse rounded-full bg-ouro" />
+          {desistiu ? "Seu acesso vai pelo e-mail" : "Preparando seu acesso (até 1 minuto)"}
+        </p>
+        <p className="mt-2 text-sm leading-relaxed text-bone/60">
+          {desistiu
+            ? `O login e a senha provisória chegam em ${email || "seu e-mail"} em alguns minutos. Confira também o spam.`
+            : "Não feche esta tela: o login e a senha da área de membros aparecem aqui."}
+        </p>
+      </div>
+    );
+  }
+
+
+  return (
+    <div className="mt-6 max-w-lg rounded-2xl bg-bone/5 p-4 ring-1 ring-ouro/40 sm:p-5" aria-live="polite">
+      <p className="flex items-center gap-2 font-display text-2xl uppercase tracking-wide">
+        <Lock className="size-5 text-ouro" aria-hidden /> Seu acesso
+      </p>
+      <div className="mt-4 grid grid-cols-1 gap-2">
+        <LinhaCopiavel rotulo="Login (e-mail)" valor={acesso.email} />
+        {acesso.senha && <LinhaCopiavel rotulo="Senha provisória" valor={acesso.senha} />}
+      </div>
+      <p className="mt-3 text-sm leading-relaxed text-bone/60">
+        {acesso.senha
+          ? "No primeiro acesso você cria a sua senha. Anote ou tire um print: ela também foi para o seu e-mail."
+          : "Você já tinha conta: entre com a senha que você já usa. Esqueceu? Use “Esqueci minha senha” na tela de entrada."}
+      </p>
+      <a
+        href={AREA_MEMBROS}
+        className="mt-5 inline-flex items-center gap-2 rounded-full bg-ouro px-6 py-3 text-xs font-extrabold uppercase tracking-[0.12em] text-carvao"
+      >
+        Entrar na área de membros <ArrowRight className="size-4" aria-hidden />
+      </a>
+    </div>
+  );
+}
+
+function LinhaCopiavel({ rotulo, valor }: { rotulo: string; valor: string }) {
+  const [copiou, setCopiou] = useState(false);
+  const copiar = async () => {
+    await navigator.clipboard?.writeText(valor).catch(() => {});
+    setCopiou(true);
+    setTimeout(() => setCopiou(false), 2000);
+  };
+  return (
+    <div className="flex min-w-0 items-center justify-between gap-3 rounded-xl bg-black/40 px-3 py-3 sm:px-4">
+      <div className="min-w-0">
+        <p className="text-[0.62rem] font-bold uppercase tracking-[0.14em] text-bone/50">{rotulo}</p>
+        <p className="break-all font-mono text-sm text-bone sm:text-base">{valor}</p>
+      </div>
+      <button
+        type="button"
+        onClick={copiar}
+        className="flex shrink-0 items-center gap-1.5 rounded-full border border-bone/20 px-3 py-1.5 text-[0.62rem] font-bold uppercase tracking-[0.12em] text-bone/80 hover:border-ouro hover:text-ouro"
+        aria-label={`Copiar ${rotulo.toLowerCase()}`}
+      >
+        {copiou ? <Check className="size-3.5" aria-hidden /> : <Copy className="size-3.5" aria-hidden />}
+        <span className="hidden sm:inline">{copiou ? "Copiado" : "Copiar"}</span>
+      </button>
     </div>
   );
 }

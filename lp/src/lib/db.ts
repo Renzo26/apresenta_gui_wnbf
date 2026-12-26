@@ -3,6 +3,8 @@
 import postgres from "postgres";
 
 export const SCHEMA = process.env.DATABASE_SCHEMA ?? "paginas";
+/** Schema da área de membros (contas criadas pelos pedidos pagos), no mesmo banco. */
+export const MEMBROS_SCHEMA = process.env.MEMBROS_SCHEMA ?? "area_membros";
 
 let cliente: postgres.Sql | undefined;
 
