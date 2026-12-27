@@ -313,7 +313,7 @@ export function CheckoutConsultoria({ id }: { id: ProdutoId }) {
           <AnimatePresence mode="wait">
             {feito ? (
               <motion.div key="feito" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="mt-10">
-                <Confirmacao feito={feito} produto={produto} email={c.email.trim()} aoVoltar={() => setFeito(null)} />
+                <Confirmacao feito={feito} produto={produto} aoVoltar={() => setFeito(null)} />
               </motion.div>
             ) : (
               <motion.form key="form" onSubmit={enviar} noValidate initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="mt-8 grid gap-6 lg:grid-cols-12 lg:items-start">
@@ -620,7 +620,7 @@ function Bloco({ numero, titulo, icone, children }: { numero?: string; titulo: s
  * Cartão: aprovado na hora ou em análise (o Asaas confirma depois). Pago → Purchase no Pixel com o id do pedido
  * (o servidor manda o mesmo pela API de Conversões e a Meta conta uma vez só).
  */
-function Confirmacao({ feito, produto, email, aoVoltar }: { feito: Feito; produto: Produto; email: string; aoVoltar: () => void }) {
+function Confirmacao({ feito, produto, aoVoltar }: { feito: Feito; produto: Produto; aoVoltar: () => void }) {
   const plano = produto.nome;
   const planilhas = produto.linha === "planilhas";
   const [status, setStatus] = useState<StatusPedido>(feito.status);
@@ -667,15 +667,15 @@ function Confirmacao({ feito, produto, email, aoVoltar }: { feito: Feito; produt
         <p className="mt-4 max-w-lg leading-relaxed text-bone/70">
           {pago
             ? planilhas
-              ? `Seu acesso está garantido. O login e a senha da área de membros aparecem aqui embaixo e também vão para o e-mail ${email || "cadastrado"} (confira o spam).`
+              ? "Seu acesso está garantido. O login e a senha da área de membros aparecem aqui embaixo e também vão no seu WhatsApp."
               : "Sua vaga está garantida. Em instantes a equipe te chama no WhatsApp para enviar a avaliação e começar o acompanhamento. Seu acesso à área de membros aparece aqui embaixo."
             : falhou
               ? "Nenhum valor foi cobrado. Volte ao checkout para gerar um novo pagamento ou tente outro cartão."
               : pixAberto
                 ? `Abra o app do seu banco e pague ${reais(feito.total)} pelo QR Code ou pelo código copia e cola. Esta tela confirma sozinha assim que o pagamento cair.`
-                : `O Asaas está analisando o pagamento, o que costuma levar poucos minutos. Esta tela atualiza sozinha e ${planilhas ? "o acesso chega no seu e-mail" : "a equipe te chama no WhatsApp"} assim que for aprovado.`}
+                : `O Asaas está analisando o pagamento, o que costuma levar poucos minutos. Esta tela atualiza sozinha e ${planilhas ? "mostra o seu acesso" : "a equipe te chama no WhatsApp"} assim que for aprovado.`}
         </p>
-        {pago && <AcessoAgora pedido={feito.pedido} email={email} />}
+        {pago && <AcessoAgora pedido={feito.pedido} />}
         {!pago && !falhou && (
           <p className="mt-6 inline-flex items-center gap-2 rounded-full border border-ouro/50 px-3 py-1 text-[0.66rem] font-bold uppercase tracking-[0.14em] text-ouro">
             <span className="size-1.5 animate-pulse rounded-full bg-ouro" /> Aguardando confirmação
@@ -722,9 +722,9 @@ const ESPERA_MAX_MS = 3 * 60_000;
 
 /**
  * Login e senha provisória da área de membros, na hora. A área cria a conta em até 1 minuto depois do pagamento;
- * esta caixa pergunta a cada 4 s até a conta ficar pronta (no máximo 3 min; depois disso, fica o aviso do e-mail).
+ * esta caixa pergunta a cada 4 s até a conta ficar pronta (no máximo 3 min; depois disso, fica o aviso do WhatsApp).
  */
-function AcessoAgora({ pedido, email }: { pedido: string; email: string }) {
+function AcessoAgora({ pedido }: { pedido: string }) {
   const [acesso, setAcesso] = useState<AcessoNaTela>({ estado: "preparando" });
   const [desistiu, setDesistiu] = useState(false);
 
@@ -757,11 +757,11 @@ function AcessoAgora({ pedido, email }: { pedido: string; email: string }) {
       <div className="mt-6 max-w-lg rounded-2xl bg-bone/5 p-5 ring-1 ring-bone/10" aria-live="polite">
         <p className="flex items-center gap-2 text-[0.66rem] font-bold uppercase tracking-[0.14em] text-ouro">
           <span className="size-1.5 animate-pulse rounded-full bg-ouro" />
-          {desistiu ? "Seu acesso vai pelo e-mail" : "Preparando seu acesso (até 1 minuto)"}
+          {desistiu ? "Seu acesso vai pelo WhatsApp" : "Preparando seu acesso (até 1 minuto)"}
         </p>
         <p className="mt-2 text-sm leading-relaxed text-bone/60">
           {desistiu
-            ? `O login e a senha provisória chegam em ${email || "seu e-mail"} em alguns minutos. Confira também o spam.`
+            ? "O login e a senha da área de membros chegam no seu WhatsApp em alguns minutos."
             : "Não feche esta tela: o login e a senha da área de membros aparecem aqui."}
         </p>
       </div>
@@ -780,8 +780,8 @@ function AcessoAgora({ pedido, email }: { pedido: string; email: string }) {
       </div>
       <p className="mt-3 text-sm leading-relaxed text-bone/60">
         {acesso.senha
-          ? "No primeiro acesso você cria a sua senha. Anote ou tire um print: ela também foi para o seu e-mail."
-          : "Você já tinha conta: entre com a senha que você já usa. Esqueceu? Use “Esqueci minha senha” na tela de entrada."}
+          ? "No primeiro acesso você cria a sua senha. Anote ou tire um print: ela também vai no seu WhatsApp."
+          : "Você já tinha conta: entre com a senha que você já usa. Esqueceu? Chame a equipe no WhatsApp."}
       </p>
       <a
         href={AREA_MEMBROS}
