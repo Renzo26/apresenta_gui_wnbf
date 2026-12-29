@@ -1,3 +1,4 @@
+import { BfResultados } from "@/components/black-friday/resultados";
 import { Caminhos } from "@/components/sections/caminhos";
 import { Consultoria } from "@/components/sections/consultoria";
 import { Duvidas } from "@/components/sections/duvidas";
@@ -8,7 +9,6 @@ import { Intro } from "@/components/sections/intro";
 import { LeadFormSite } from "@/components/sections/lead-form";
 import { Marquee } from "@/components/sections/marquee";
 import { Metodo } from "@/components/sections/metodo";
-import { Resultados } from "@/components/sections/resultados";
 import { Sobre } from "@/components/sections/sobre";
 import { Statement } from "@/components/sections/statement";
 import { StickyCta } from "@/components/sections/sticky-cta";
@@ -40,7 +40,10 @@ export default function Home() {
         </div>
 
         <Metodo />
-        <Resultados />
+        {/* os mesmos resultados da /black, no azul do site */}
+        <div className="tema-azul">
+          <BfResultados indice="05" />
+        </div>
 
         <div className="px-2.5 pb-2.5 sm:px-4 sm:pb-4">
           <div className="grain relative rounded-[2rem] bg-bone sm:rounded-[2.75rem]">

@@ -85,8 +85,9 @@ const RESULTADOS = [...EXTRAS_BF, ...DEPOIMENTOS_COMPLETOS.map((d, i) => ({ ...d
 /** Grade de 3 colunas (6 trilhas no lg): se a última linha ficar com 2 cards, ela vai para o centro. */
 const SOBRA = RESULTADOS.length % 3;
 
-/** Resultados como na página da consultoria: um card por aluno com antes/depois (foto inteira), resultado e depoimento. */
-export function BfResultados() {
+/** Resultados como na página da consultoria: um card por aluno com antes/depois (foto inteira), resultado e depoimento.
+ *  Também na página principal, dentro de .tema-azul (o amarelo vira o azul do site) e com o número da seção dela. */
+export function BfResultados({ indice = "04" }: { indice?: string }) {
   const ref = useRef<HTMLElement>(null);
 
   useGSAP(
@@ -107,7 +108,7 @@ export function BfResultados() {
         <div className="mx-auto max-w-7xl">
           <div className="grid gap-6 lg:grid-cols-12 lg:items-end">
             <div className="lg:col-span-7">
-              <Eyebrow index="04" className="text-carvao/70">
+              <Eyebrow index={indice} className="text-carvao/70">
                 Evolução real
               </Eyebrow>
               <SplitReveal className="mt-6 font-display text-[clamp(2.6rem,5.2vw,4.8rem)] uppercase leading-[0.92]">
